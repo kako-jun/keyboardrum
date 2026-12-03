@@ -29,6 +29,8 @@ npm install
 npm run tauri:dev
 ```
 
+アプリアイコンは `src-tauri/icons/`（原画 `icon-source.png` と出典は同 README）。再生成は `uv run --with pillow python3 scripts/gen_app_icon.py`。
+
 ## 領域マッピング（実機ドラムキット準拠）
 
 記号はドラム譜の慣習（● 打面 / × シンバル・ハット / ○ オープンハット / ⊗ クロススティック）。
