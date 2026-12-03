@@ -8,13 +8,14 @@ pub enum HookStatus {
     /// 開始前
     Starting,
     Running,
-    /// macOS でのみ生成される
+    /// macOS: 入力監視（アクセシビリティ）の許可待ち。macOS でのみ生成される
     #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-    /// macOS: 入力監視（アクセシビリティ）の許可待ち
     NeedsPermission,
-    /// Linux/Wayland: XWayland 経由の入力しか拾えない
+    /// Linux/Wayland: XWayland 経由の入力しか拾えない。Linux でのみ生成される
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
     WaylandLimited,
-    /// Linux: X11 の DISPLAY が無い
+    /// Linux: X11 の DISPLAY が無い。Linux でのみ生成される
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
     Unsupported,
     Error { message: String },
 }
