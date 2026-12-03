@@ -9,14 +9,11 @@
     "beforeDevCommand": "npm run dev"
   },
   "app": {
-    "windows": [
-      {
-        "title": "keyboardrum",
-        "width": 460,
-        "height": 360,
-        "resizable": true
-      }
-    ]
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": {
+      "csp": null
+    }
   },
   "bundle": {
     "active": true,
