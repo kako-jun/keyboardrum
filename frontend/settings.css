@@ -1,0 +1,116 @@
+/* keyboardrum 設定窓。骨格は兄弟アプリ（clip-pop-medroa）と共通（DESIGN.md「兄弟アプリ共通の規則」）。
+ * 配色だけが違う：夜のライブハウス（暗い背景・ステージ照明の局所の光・金属/布/木の質感）で固定。 */
+:root {
+  color-scheme: dark;
+  --text: #f1ece4;
+  --text-2: rgba(241, 236, 228, 0.7);
+  --line: rgba(255, 255, 255, 0.1);
+  --amber: #ffb14a;      /* ステージ照明の琥珀 */
+  --font: "Inter", "Noto Sans JP", system-ui, -apple-system, sans-serif;
+  --u: clamp(28px, 4.1vw, 42px); /* キー 1 単位 */
+  --kgap: 4px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  font-family: var(--font); color: var(--text); padding: 32px;
+  -webkit-user-select: none; user-select: none;
+  background:
+    radial-gradient(900px 420px at 10% -8%, rgba(255, 150, 60, 0.26), transparent 62%),   /* 琥珀のスポット */
+    radial-gradient(800px 380px at 94% -10%, rgba(120, 90, 255, 0.22), transparent 62%),  /* 青紫のスポット */
+    radial-gradient(700px 320px at 50% 112%, rgba(255, 60, 90, 0.14), transparent 70%),    /* 足元の赤 */
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.014) 0 1px, transparent 1px 3px),   /* スピーカー布 */
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.014) 0 1px, transparent 1px 3px),
+    #0a090d;
+  background-attachment: fixed;
+}
+.panel {
+  max-width: 940px; margin: 0 auto; padding: 24px;
+  background: rgba(18, 16, 22, 0.84); backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 18px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+}
+header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+.title { margin: 0; font-size: 1.3rem; font-weight: 700; }
+.title b { color: var(--amber); text-shadow: 0 0 14px rgba(255, 177, 74, 0.45); }
+.title span { font-weight: 600; opacity: 0.85; }
+.pill {
+  font-size: 0.85rem; padding: 4px 12px; border-radius: 999px;
+  border: 1px solid var(--line); background: rgba(255, 255, 255, 0.06); color: var(--text-2);
+}
+.pill.ok { color: #7dffc4; border-color: rgba(125, 255, 196, 0.4); }
+.pill.warn { color: #ffd24a; border-color: rgba(255, 210, 74, 0.45); }
+.pill.off { color: var(--text-2); }
+
+.body { display: flex; flex-direction: column; gap: 20px; }
+section { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
+h2 { margin: 0; font-size: 0.95rem; font-weight: 700; letter-spacing: 0.04em; color: var(--text); }
+.note { margin: 0; font-size: 0.85rem; opacity: 0.75; line-height: 1.6; }
+.privacy { padding-top: 4px; border-top: 1px solid var(--line); padding-top: 12px; }
+
+/* 案内（常に画面に出す。暗黙にしない） */
+.notice {
+  margin: 0 0 12px; padding: 12px 16px; border-radius: 10px; font-size: 0.9rem; line-height: 1.6;
+  border: 1px solid rgba(255, 210, 74, 0.45); background: rgba(255, 177, 74, 0.1);
+}
+.notice.info { border-color: var(--line); background: rgba(255, 255, 255, 0.05); color: var(--text-2); }
+.notice.error { border-color: rgba(255, 93, 93, 0.55); background: rgba(255, 93, 93, 0.1); }
+.notice strong { display: block; margin-bottom: 4px; }
+
+/* ステージ（木の台＋金属の縁）の上にキーボード */
+.stage {
+  padding: 20px; border-radius: 12px; overflow-x: auto;
+  background:
+    radial-gradient(500px 160px at 50% -10%, rgba(255, 200, 120, 0.12), transparent 70%),
+    repeating-linear-gradient(90deg, rgba(0,0,0,0.20) 0 2px, rgba(255,255,255,0.012) 2px 6px),
+    linear-gradient(#1f1510, #120d0a);
+  border: 1px solid #3a3027;
+  box-shadow: inset 0 1px 0 rgba(255, 220, 170, 0.12), inset 0 0 40px rgba(0, 0, 0, 0.6), 0 0 0 2px #17151a, 0 0 0 3px #4a4750;
+}
+.kbd { display: flex; gap: calc(var(--u) * 0.6); justify-content: center; width: max-content; min-width: 100%; }
+.krow { display: flex; gap: var(--kgap); margin-bottom: var(--kgap); }
+.key, .spacer { height: var(--u); width: calc(var(--u) * var(--w) + (var(--w) - 1) * var(--kgap)); flex: none; }
+.spacer { visibility: hidden; }
+.key {
+  --c: #888;
+  display: flex; align-items: center; justify-content: center;
+  font-size: calc(var(--u) * 0.3); font-weight: 600; color: var(--c);
+  background: linear-gradient(#2a2a32, #17171c); border: 1px solid #08080a; border-radius: 6px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), inset 0 -3px 0 color-mix(in srgb, var(--c) 75%, #000),
+              0 0 12px color-mix(in srgb, var(--c) 28%, transparent), 0 2px 3px rgba(0, 0, 0, 0.6);
+  cursor: pointer; transition: transform 0.06s linear, background 0.06s linear, box-shadow 0.06s linear;
+  text-shadow: 0 0 8px color-mix(in srgb, var(--c) 60%, transparent);
+}
+.key:hover { background: linear-gradient(#34343d, #1d1d23); }
+.key.hit, .key:active {
+  transform: translateY(2px);
+  background: color-mix(in srgb, var(--c) 38%, #17171c);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 0 22px color-mix(in srgb, var(--c) 70%, transparent);
+}
+
+/* 凡例 */
+.legend { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.legend li {
+  --c: #888; display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 8px;
+  border: 1px solid var(--line); background: rgba(255, 255, 255, 0.04); font-size: 0.9rem;
+  transition: background 0.06s linear, border-color 0.06s linear;
+}
+.legend .swatch { width: 12px; height: 12px; border-radius: 3px; background: var(--c); box-shadow: 0 0 10px var(--c); flex: none; }
+.legend .sym { color: var(--c); display: inline-block; width: 1.1em; text-align: center; font-weight: 700; }
+.legend li.hit { border-color: var(--c); background: color-mix(in srgb, var(--c) 22%, transparent); }
+
+/* フォーム部品（兄弟アプリ共通） */
+.field { display: flex; flex-direction: column; gap: 8px; }
+.field.row { flex-direction: row; align-items: center; justify-content: space-between; }
+.field-label { font-size: 0.95rem; font-weight: 600; }
+.range-row { display: flex; align-items: center; gap: 12px; }
+.range-value { min-width: 3ch; text-align: right; font-size: 0.9rem; opacity: 0.9; }
+input[type="range"] { flex: 1; accent-color: var(--amber); }
+.switch { position: relative; display: inline-block; width: 44px; height: 24px; cursor: pointer; }
+.switch input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.switch .track { position: absolute; inset: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.14); border: 1px solid var(--line); transition: background 0.15s; }
+.switch .track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #ddd; transition: transform 0.15s; }
+.switch input:checked + .track { background: rgba(255, 177, 74, 0.55); border-color: rgba(255, 177, 74, 0.7); box-shadow: 0 0 12px rgba(255, 177, 74, 0.35); }
+.switch input:checked + .track::after { transform: translateX(20px); background: #fff; }
+.switch input:focus-visible + .track, input[type="range"]:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
