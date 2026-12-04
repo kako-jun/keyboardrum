@@ -8,6 +8,10 @@ import { readFileSync, readdirSync } from "node:fs";
 // ブラウザ実機が要る観点（タブ切替の実際の描画、スイッチ連動の見た目、クリック試聴、
 // @media の実効等）はこの静的テストの対象外。実機確認は別途 Playwright で実施済み
 // （ページエラー0、タブ切替、スイッチ連動、クリック試聴）。
+// 確認記録の置き場: PR #18（https://github.com/kako-jun/keyboardrum/pull/18）。
+// 欠番理由: DM-A1 は変更範囲チェック（demo/ 以外を変更していないことの確認）で、
+// リポジトリ全体の状態を見るためこの静的テストの対象外としてテスト外で実施する。
+// DM-G3 は独立した観点として存在しない（案内・README の観点は DM-G1/G2/G4〜G7 に割り当て済み）。
 
 const read = rel => readFileSync(new URL(rel, import.meta.url), "utf8");
 const demoHtml = read("../demo/index.html");
@@ -21,7 +25,6 @@ const demoKrCore = read("../demo/kr-core.js");
 const frontSettingsHtml = read("../frontend/settings.html");
 const frontSettingsCss = read("../frontend/settings.css");
 const frontSettingsJs = read("../frontend/app-settings.js");
-const design = read("../DESIGN.md");
 
 // id を持つ開始タグを 1 つ取り出す
 function tagWithId(source, id) {
@@ -93,10 +96,13 @@ describe("共通シェルの純粋性（shell.css / shell.js）", () => {
       expect(demoShellCss).not.toContain(color);
     }
     expect(demoShellCss).not.toContain("#ffb14a");
-    // アプリ固有色は変数経由で受け取る
-    for (const v of ["--demo-accent", "--demo-text", "--demo-muted", "--demo-surface", "--demo-line"]) {
+    // アプリ固有色は変数経由で受け取る（シェル整理後の現行集合はこの3変数。
+    // --demo-surface / --demo-line は shell.css からは参照されなくなった）
+    for (const v of ["--demo-accent", "--demo-text", "--demo-muted"]) {
       expect(demoShellCss).toContain(`var(${v}`);
     }
+    expect(demoShellCss).not.toContain("var(--demo-surface");
+    expect(demoShellCss).not.toContain("var(--demo-line");
   });
 
   it("DM-B2: shell.js に固有前提（アプリ名・パネル id・タブ名・kr. キー）が無く、汎用セレクタで動く", () => {
@@ -112,49 +118,41 @@ describe("共通シェルの純粋性（shell.css / shell.js）", () => {
     expect(demoShellJs).not.toMatch(/tabs\.length\s*===?\s*\d/);
   });
 
-  it("DM-B3: shell.css が参照する --demo-* 変数の集合と app.css の :root が定義する集合が一致する", () => {
+  it("DM-B3: shell.css が参照する --demo-* 変数は accent/text/muted の3つで、全て app.css の :root で定義されている", () => {
     const referenced = [...new Set([...demoShellCss.matchAll(/var\(\s*(--demo-[a-z-]+)/g)].map(m => m[1]))].sort();
     const rootBlock = cssBlockIn(demoAppCss, ":root");
     const defined = [...new Set([...rootBlock.matchAll(/(--demo-[a-z-]+)\s*:/g)].map(m => m[1]))].sort();
-    expect(referenced.length).toBeGreaterThan(0);
-    expect(defined).toEqual(referenced);
+    // シェル整理後の実測集合（骨格専念のため surface/line は参照されなくなった）
+    expect(referenced).toEqual(["--demo-accent", "--demo-muted", "--demo-text"]);
+    // app.css 側は shell が使う3変数を含む5変数を定義する（surface/line は app.css 自身の上書き用）
+    expect(defined).toEqual(["--demo-accent", "--demo-line", "--demo-muted", "--demo-surface", "--demo-text"]);
+    for (const v of referenced) expect(defined).toContain(v);
   });
 
-  it("DM-B4: shell.css のパネル骨格値が DESIGN.md 共通値と一致する（角丸18px／影／blur(16px)／padding 24px）", () => {
-    const panel = cssBlockIn(demoShellCss, ".demo-panel");
-    expect(panel).toContain("border-radius: 18px;");
-    expect(panel).toContain("box-shadow: 0 20px 50px rgba(0, 0, 0, .5);");
-    expect(panel).toContain("backdrop-filter: blur(16px);");
-    expect(panel).toContain("padding: 24px;");
-    // DESIGN.md 側にも同じ共通値が書かれていること
-    expect(design).toContain("パネル 18px");
-    expect(design).toContain("`0 20px 50px rgba(0,0,0,.5)`");
-    expect(design).toContain("blur(16px)");
-    expect(design).toContain("| 24px | パネルの内側余白");
+  it("DM-B4: shell.css がパネル体裁（.panel／.demo-panel）を定義せず、正本の settings.css 側に定義がある", () => {
+    // セレクタ定義（宣言ブロックの開始）として現れないこと。二重定義の再発防止
+    expect(demoShellCss).not.toMatch(/(^|\n)\s*\.panel\s*\{/);
+    expect(demoShellCss).not.toMatch(/(^|\n)\s*\.demo-panel[\s{]/);
+    // パネル体裁の正本は settings.css で、その値は DM-A4 のコピー一致で frontend/settings.css と担保される
+    expect(cssBlockIn(demoSettingsCss, ".panel")).not.toBe("");
+    expect(demoSettingsCss).toContain(".panel {");
   });
 
-  it("DM-B5: shell.css のタブ体裁が DESIGN.md と一致する（角丸8px／枠0.4／選択中0.22＋600／0.8rem）", () => {
-    const tabs = cssBlockIn(demoShellCss, ".settings-tabs");
-    expect(tabs).toContain("border: 1px solid rgba(255, 255, 255, 0.4);");
-    expect(tabs).toContain("border-radius: 8px;");
-    expect(cssBlockIn(demoShellCss, ".settings-tab")).toContain("font-size: 0.8rem;");
-    const selected = cssBlockIn(demoShellCss, '.settings-tab[aria-selected="true"]');
-    expect(selected).toContain("background: rgba(255, 255, 255, 0.22);");
-    expect(selected).toContain("font-weight: 600;");
-    expect(design).toContain("角丸 8px");
-    expect(design).toContain("rgba(255,255,255,0.4)");
-    expect(design).toContain("rgba(255,255,255,0.22)");
-    expect(design).toContain("0.8rem");
+  it("DM-B5: shell.css がタブ体裁（.settings-tabs／.settings-tab）を定義せず、正本の settings.css 側に定義がある", () => {
+    expect(demoShellCss).not.toMatch(/(^|\n)\s*\.settings-tabs[\s{]/);
+    expect(demoShellCss).not.toMatch(/(^|\n)\s*\.settings-tab[\s{[]/);
+    // タブ体裁の正本は settings.css で、その値は DM-A4 のコピー一致で frontend/settings.css と担保される
+    expect(cssBlockIn(demoSettingsCss, ".settings-tabs")).not.toBe("");
+    expect(cssBlockIn(demoSettingsCss, ".settings-tab")).not.toBe("");
   });
 
-  it("DM-B6: shell.css と settings.css の二重定義が矛盾せず、[hidden]{display:none!important} が両方にある", () => {
-    for (const css of [demoShellCss, demoSettingsCss]) {
-      expect(cssBlockIn(css, "[hidden]")).toContain("display: none !important;");
-      expect(css).toContain(".settings-tabs {");
-      expect(css).toContain(".settings-tab {");
+  it("DM-B6: パネル・タブ・[hidden] の定義が shell.css と settings.css で二重定義になっておらず、settings.css 側だけにある", () => {
+    expect(demoShellCss).not.toMatch(/(^|\n)\s*\[hidden\]\s*\{/);
+    for (const selector of [".panel", ".settings-tabs", ".settings-tab", "[hidden]"]) {
+      expect(cssBlockIn(demoShellCss, selector)).toBe("");
+      expect(cssBlockIn(demoSettingsCss, selector)).not.toBe("");
     }
-    // [hidden] の宣言自体が両ファイルで同一であること
-    expect(cssBlockIn(demoShellCss, "[hidden]").trim()).toBe(cssBlockIn(demoSettingsCss, "[hidden]").trim());
+    expect(cssBlockIn(demoSettingsCss, "[hidden]")).toContain("display: none !important;");
   });
 });
 
@@ -270,8 +268,9 @@ describe("shell.js のタブ挙動（静的）", () => {
   });
 
   it("DM-D2: ラップ計算 (index + 1) % tabs.length と (index - 1 + tabs.length) % tabs.length がある", () => {
-    expect(demoShellJs).toContain("(index + 1) % tabs.length");
-    expect(demoShellJs).toContain("(index - 1 + tabs.length) % tabs.length");
+    // 完全な1行一致ではなく、空白・括弧の付け方の揺れを許す正規表現で意味（前後への循環）を固定する
+    expect(demoShellJs).toMatch(/\(\s*index\s*\+\s*1\s*\)\s*%\s*tabs\.length/);
+    expect(demoShellJs).toMatch(/\(\s*index\s*-\s*1\s*\+\s*tabs\.length\s*\)\s*%\s*tabs\.length/);
   });
 
   it("DM-D3: selectTab が aria-selected・tabIndex・panel.hidden の3点を切り替える", () => {
@@ -307,23 +306,24 @@ describe("app.js の結線", () => {
     expect(assignments.length).toBe(2);
   });
 
-  it("DM-E3: 音量の保存が数値文字列で % を含まない", () => {
-    const saveLine = demoAppJs.split("\n").find(l => l.includes("localStorage.setItem(VOLUME_KEY, String(v))"));
+  it("DM-E3: 音量の保存が safeSet 経由の数値文字列で % を含まない", () => {
+    const saveLine = demoAppJs.split("\n").find(l => l.includes("safeSet(VOLUME_KEY, String(v))"));
     expect(saveLine).toBeDefined();
     expect(saveLine).not.toContain("%");
   });
 
-  it("DM-E4: 音量初期化に clamp があり、clamp で変わった場合のみ書き戻す条件がある", () => {
-    expect(demoAppJs).toContain("Math.min(1, Math.max(0, savedVol))");
-    expect(demoAppJs).toContain(
-      "if (!Number.isNaN(savedVol) && initial !== savedVol) localStorage.setItem(VOLUME_KEY, String(initial));"
+  it("DM-E4: 音量初期化に clamp があり、clamp で変わった場合のみ safeSet で書き戻す条件がある", () => {
+    // 完全な1行一致ではなく、空白の揺れを許す正規表現で clamp の範囲（0〜1）と書き戻し条件の意味を固定する
+    expect(demoAppJs).toMatch(/Math\.min\(\s*1\s*,\s*Math\.max\(\s*0\s*,\s*savedVol\s*\)\s*\)/);
+    expect(demoAppJs).toMatch(
+      /if\s*\(\s*!Number\.isNaN\(\s*savedVol\s*\)\s*&&\s*initial\s*!==\s*savedVol\s*\)\s*safeSet\(\s*VOLUME_KEY\s*,\s*String\(\s*initial\s*\)\s*\)/
     );
   });
 
-  it("DM-E5: ENABLED_KEY が \"kr.enabled\"、初期値判定が !== \"0\"、保存が \"1\"/\"0\" の2値のみである", () => {
+  it("DM-E5: ENABLED_KEY が \"kr.enabled\"、初期値判定が safeGet で !== \"0\"、保存が safeSet で \"1\"/\"0\" の2値のみである", () => {
     expect(demoAppJs).toContain('const ENABLED_KEY = "kr.enabled";');
-    expect(demoAppJs).toContain('localStorage.getItem(ENABLED_KEY) !== "0"');
-    expect(demoAppJs).toContain('localStorage.setItem(ENABLED_KEY, enabled ? "1" : "0")');
+    expect(demoAppJs).toContain('safeGet(ENABLED_KEY) !== "0"');
+    expect(demoAppJs).toContain('safeSet(ENABLED_KEY, enabled ? "1" : "0")');
   });
 
   it("DM-E6: 状態描画がチェック状態・ピル文言（動作中/一時停止中）・クラス（ok/off）を enabled と連動させる", () => {
@@ -402,10 +402,35 @@ describe("app.js の結線", () => {
     expect(demoAppJs).not.toContain("fetch(");
     expect(demoAppJs).not.toContain("XMLHttpRequest");
     expect(demoAppJs).not.toContain("sendBeacon");
-    const setKeys = [...new Set([...demoAppJs.matchAll(/localStorage\.setItem\((\w+),/g)].map(m => m[1]))].sort();
+    // 保存・読込は safeSet/safeGet 経由になったので、その引数のキー定数で数える
+    const setKeys = [...new Set([...demoAppJs.matchAll(/safeSet\(([A-Z_]+),/g)].map(m => m[1]))].sort();
     expect(setKeys).toEqual(["ENABLED_KEY", "VOLUME_KEY"]);
-    const getKeys = [...new Set([...demoAppJs.matchAll(/localStorage\.getItem\((\w+)\)/g)].map(m => m[1]))].sort();
+    const getKeys = [...new Set([...demoAppJs.matchAll(/safeGet\(([A-Z_]+)\)/g)].map(m => m[1]))].sort();
     expect(getKeys).toEqual(["ENABLED_KEY", "VOLUME_KEY"]);
+  });
+
+  it("DM-E14: フォーカス喪失（blur）と非表示化（visibilitychange）で filter.reset() を呼ぶ結線がある", () => {
+    expect(demoAppJs).toMatch(/addEventListener\(\s*"blur"\s*,\s*\(\)\s*=>\s*filter\.reset\(\)\s*\)/);
+    expect(demoAppJs).toMatch(/addEventListener\(\s*"visibilitychange"\s*,/);
+    const visBody = demoAppJs.slice(demoAppJs.indexOf('"visibilitychange"'));
+    expect(visBody.slice(0, 120)).toContain("document.hidden");
+    expect(visBody.slice(0, 120)).toContain("filter.reset()");
+  });
+
+  it("DM-E15: localStorage アクセスが try/catch を含む safeGet/safeSet 経由で、ヘルパー外に直接の getItem/setItem が無い", () => {
+    const safeGetBody = demoAppJs.slice(demoAppJs.indexOf("function safeGet"), demoAppJs.indexOf("function safeSet"));
+    const safeSetBody = demoAppJs.slice(demoAppJs.indexOf("function safeSet"), demoAppJs.indexOf("// ----------"));
+    expect(safeGetBody).toContain("try");
+    expect(safeGetBody).toContain("catch");
+    expect(safeGetBody).toContain("localStorage.getItem(key)");
+    expect(safeSetBody).toContain("try");
+    expect(safeSetBody).toContain("catch");
+    expect(safeSetBody).toContain("localStorage.setItem(key, value)");
+    // ヘルパー定義を取り除いた残りに直接アクセスが残っていないこと
+    const outside = demoAppJs.replace(safeGetBody, "").replace(safeSetBody, "");
+    expect(outside).not.toContain("localStorage.getItem");
+    expect(outside).not.toContain("localStorage.setItem");
+    expect(outside).not.toContain("localStorage.");
   });
 });
 
@@ -465,23 +490,40 @@ describe("文案・README との一致", () => {
     expect(lineWith("`kr-audio.js`")).toContain("コピー");
   });
 
-  it("DM-G4: 案内セクションの割当表が全10パーツをカバーする（8行・タム行がハイ／フロアを担い、ハイハット（ペダル）・オープンハットを含む）", () => {
+  it("DM-G4: 案内セクションの割当表が全10パーツをカバーする（9行・タム行がハイ／フロアを担い、ハイハット（左手）／（足）・クロススティック行を含み、正本注記がある）", () => {
     const parts = [...demoHtml.matchAll(/<span class="demo-mapping-part">([^<]*)<\/span>/g)].map(m => m[1]);
-    expect(parts).toHaveLength(8);
-    expect(parts).toContain("ハイハット（ペダル）");
+    expect(parts).toHaveLength(9);
+    expect(parts).toContain("ハイハット（左手）");
+    expect(parts).toContain("ハイハット（足）");
     expect(parts).toContain("オープンハット");
     expect(parts).toContain("タム");
-    // ZONES は10パーツ。表の8行＋「割り当ての無いキーはクロススティック」の説明で全パーツをカバーする
+    expect(parts).toContain("クロススティック");
+    // ZONES は10パーツ。表の9行（タム行がハイタム／フロアタムの2パーツを担う）で全パーツをカバーする
     expect(zonePieces(demoKrCore)).toHaveLength(10);
-    for (const part of ["キック（足）", "スネア", "ハイハット", "ライド", "クラッシュ"]) {
+    for (const part of ["キック（足）", "スネア", "ライド", "クラッシュ"]) {
       expect(parts).toContain(part);
     }
-    expect(demoHtml).toContain("クロススティック");
+    // 表は要約であり、正本は設定画面の図と凡例である旨の注記
+    expect(demoHtml).toContain("この表は主なキーの要約です。全割り当ては下の設定画面の図と凡例が正本です。");
   });
 
   it("DM-G5: README に kr.enabled がデモ用キーである旨の記述がある", () => {
     const line = demoReadme.split("\n").find(l => l.includes("kr.enabled"));
     expect(line).toBeDefined();
     expect(line).toContain("デモ用");
+  });
+
+  it("DM-G6: README にタブフォーカス時の矢印キーでタブ移動と同時に音も鳴る旨の記述がある", () => {
+    const line = demoReadme.split("\n").find(l => l.includes("タブにフォーカスがある状態で矢印キー"));
+    expect(line).toBeDefined();
+    expect(line).toContain("タブ移動と同時に");
+    expect(line).toContain("音も鳴ります");
+  });
+
+  it("DM-G7: README に状態ピルの文言が本物の Web 版と表示が異なる旨の記述がある", () => {
+    const line = demoReadme.split("\n").find(l => l.includes("状態ピル") && l.includes("表示が異なります"));
+    expect(line).toBeDefined();
+    expect(line).toContain("本物の Web 版");
+    expect(line).toContain("表示が異なります");
   });
 });
