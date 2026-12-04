@@ -5,7 +5,7 @@
     "dev": "npx --yes serve frontend -l 1420",
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build",
-    "lint": "eslint frontend tests",
+    "lint": "eslint frontend tests demo",
     "test": "vitest run"
   },
   "devDependencies": {
