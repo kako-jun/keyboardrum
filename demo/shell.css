@@ -1,10 +1,12 @@
 /* デモ共通シェル（clip-pop-medroa の demo/ と同一コードで置く前提のファイル）。
  * ページ全体の骨格だけを担当する：案内セクション＋設定パネルを縦に置くレイアウト、
- * パネルの枠、タブのシェル体裁。アプリ固有の色は CSS 変数経由で受け取る
- * （--demo-accent / --demo-text / --demo-muted / --demo-surface / --demo-line）。
+ * 案内セクションの体裁、設定セクションの配置。
+ * パネル・タブの体裁には触らない（各アプリの設定画面 CSS のコピーが正本。
+ * 責務分担の詳細は demo/README.md を参照）。
+ * アプリ固有の色は CSS 変数経由で受け取る
+ * （--demo-accent / --demo-text / --demo-muted）。
  * アプリ固有の色名・値はここに直書きしない（各アプリの app.css で変数の実値を定義する）。 */
 * { box-sizing: border-box; }
-[hidden] { display: none !important; }
 
 /* 骨格：案内 → 設定パネル の縦並び */
 .demo-shell {
@@ -28,25 +30,3 @@
 .demo-mapping .demo-mapping-part { font-weight: 600; color: var(--demo-text, inherit); min-width: 8em; }
 .demo-link { color: var(--demo-accent, inherit); }
 .demo-link:focus-visible { outline: 2px solid var(--demo-accent, currentColor); outline-offset: 2px; }
-
-/* 設定パネルの枠（DESIGN.md 共通値：角丸 18px・影・背面ぼかし） */
-.demo-panel {
-  padding: 24px; border-radius: 18px;
-  background: var(--demo-surface, transparent);
-  border: 1px solid var(--demo-line, transparent);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, .5);
-  backdrop-filter: blur(16px);
-}
-
-/* タブのシェル体裁（セグメント準拠：角丸 8px・枠・選択中の地と太さ・文字 0.8rem） */
-.settings-tabs {
-  display: flex; flex: none; overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 8px;
-}
-.settings-tab {
-  flex: 1; display: flex; align-items: center; justify-content: center;
-  background: none; border: none; color: inherit; font: inherit; font-size: 0.8rem;
-  padding: 4px; text-align: center; cursor: pointer;
-}
-.settings-tab[aria-selected="true"] { background: rgba(255, 255, 255, 0.22); font-weight: 600; }
-.settings-tab:focus-visible { outline: 2px solid var(--demo-accent, currentColor); outline-offset: -2px; }
