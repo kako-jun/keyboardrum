@@ -59,9 +59,8 @@ section { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
 }
 .settings-tab[aria-selected="true"] { background: rgba(255, 255, 255, 0.22); font-weight: 600; }
 .settings-tab:focus-visible { outline: 2px solid var(--amber); outline-offset: -2px; }
-h2 { margin: 0; font-size: 0.95rem; font-weight: 700; letter-spacing: 0.04em; color: var(--text); }
 .note { margin: 0; font-size: 0.85rem; opacity: 0.75; line-height: 1.6; }
-.privacy { padding-top: 4px; border-top: 1px solid var(--line); padding-top: 12px; }
+.privacy { border-top: 1px solid var(--line); padding-top: 12px; }
 
 /* 案内（常に画面に出す。暗黙にしない） */
 .notice {
