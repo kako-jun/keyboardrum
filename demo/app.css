@@ -6,8 +6,6 @@
   --demo-accent: #ffb14a;                          /* ステージ照明の琥珀 */
   --demo-text: #f1ece4;
   --demo-muted: rgba(241, 236, 228, 0.75);
-  --demo-surface: rgba(18, 16, 22, 0.84);
-  --demo-line: rgba(255, 255, 255, 0.07);
 }
 
 /* 案内セクションの飾り（アプリ名の発光は設定画面のタイトルと同じ琥珀の光） */
