@@ -57,6 +57,13 @@ function zonePieces(krCore) {
   const block = krCore.slice(start, end);
   return [...block.matchAll(/^\s+(\w+):\s*\{/gm)].map(m => m[1]);
 }
+// KRCore.ZONES のラベル一覧（kr-core.js の ZONES 定義から抽出）
+function zoneLabels(krCore) {
+  const start = krCore.indexOf("const ZONES = {");
+  const end = krCore.indexOf("};", start);
+  const block = krCore.slice(start, end);
+  return [...block.matchAll(/label:\s*"([^"]+)"/g)].map(m => m[1]);
+}
 
 describe("コピー一致（demo/ のコピーファイルと frontend/ 原本）", () => {
   it("DM-A2: demo/kr-core.js が frontend/kr-core.js と完全一致する", () => {
@@ -124,8 +131,8 @@ describe("共通シェルの純粋性（shell.css / shell.js）", () => {
     const defined = [...new Set([...rootBlock.matchAll(/(--demo-[a-z-]+)\s*:/g)].map(m => m[1]))].sort();
     // シェル整理後の実測集合（骨格専念のため surface/line は参照されなくなった）
     expect(referenced).toEqual(["--demo-accent", "--demo-muted", "--demo-text"]);
-    // app.css 側は shell が使う3変数を含む5変数を定義する（surface/line は app.css 自身の上書き用）
-    expect(defined).toEqual(["--demo-accent", "--demo-line", "--demo-muted", "--demo-surface", "--demo-text"]);
+    // app.css 側の定義集合も同じ3変数だけ（--demo-surface / --demo-line は使われなくなり定義ごと削除された）
+    expect(defined).toEqual(["--demo-accent", "--demo-muted", "--demo-text"]);
     for (const v of referenced) expect(defined).toContain(v);
   });
 
@@ -411,8 +418,9 @@ describe("app.js の結線", () => {
 
   it("DM-E14: フォーカス喪失（blur）と非表示化（visibilitychange）で filter.reset() を呼ぶ結線がある", () => {
     expect(demoAppJs).toMatch(/addEventListener\(\s*"blur"\s*,\s*\(\)\s*=>\s*filter\.reset\(\)\s*\)/);
-    expect(demoAppJs).toMatch(/addEventListener\(\s*"visibilitychange"\s*,/);
-    const visBody = demoAppJs.slice(demoAppJs.indexOf('"visibilitychange"'));
+    // visibilitychange は document への登録であることまで固定する（window 等への誤登録を防ぐ）
+    expect(demoAppJs).toMatch(/document\.addEventListener\(\s*"visibilitychange"\s*,/);
+    const visBody = demoAppJs.slice(demoAppJs.indexOf('document.addEventListener("visibilitychange"'));
     expect(visBody.slice(0, 120)).toContain("document.hidden");
     expect(visBody.slice(0, 120)).toContain("filter.reset()");
   });
@@ -446,10 +454,9 @@ describe("app.css／デザイン", () => {
     expect(valueOf(root, "--demo-accent")).toBe(valueOf(frontSettingsCss, "--amber"));
     // 本文色＝本体の --text
     expect(valueOf(root, "--demo-text")).toBe(valueOf(frontSettingsCss, "--text"));
-    // パネル地＝本体 .panel の background、枠＝本体 .panel の border 色
-    const panel = cssBlockIn(frontSettingsCss, ".panel");
-    expect(valueOf(root, "--demo-surface")).toBe(panel.match(/background:\s*([^;]+);/)[1].trim());
-    expect(valueOf(root, "--demo-line")).toBe(panel.match(/border:\s*1px solid ([^;]+);/)[1].trim());
+    // 定義されている変数はこの3つだけ（--demo-surface / --demo-line は削除された）
+    const defined = [...new Set([...root.matchAll(/(--demo-[a-z-]+)\s*:/g)].map(m => m[1]))].sort();
+    expect(defined).toEqual(["--demo-accent", "--demo-muted", "--demo-text"]);
   });
 
   it("DM-F2: app.css が settings.css を書き換えず上書きで調整している（埋め込み用の打消し規則がある）", () => {
@@ -490,19 +497,19 @@ describe("文案・README との一致", () => {
     expect(lineWith("`kr-audio.js`")).toContain("コピー");
   });
 
-  it("DM-G4: 案内セクションの割当表が全10パーツをカバーする（9行・タム行がハイ／フロアを担い、ハイハット（左手）／（足）・クロススティック行を含み、正本注記がある）", () => {
+  it("DM-G4: 案内セクションの割当表が10行で ZONES の全10パーツと1対1に対応する（ラベル集合が ZONES と完全一致し、正本注記がある）", () => {
     const parts = [...demoHtml.matchAll(/<span class="demo-mapping-part">([^<]*)<\/span>/g)].map(m => m[1]);
-    expect(parts).toHaveLength(9);
-    expect(parts).toContain("ハイハット（左手）");
-    expect(parts).toContain("ハイハット（足）");
-    expect(parts).toContain("オープンハット");
-    expect(parts).toContain("タム");
-    expect(parts).toContain("クロススティック");
-    // ZONES は10パーツ。表の9行（タム行がハイタム／フロアタムの2パーツを担う）で全パーツをカバーする
+    expect(parts).toHaveLength(10);
+    // 表のラベルは ZONES の表記（半角括弧）に一致する
+    expect(parts).toContain("キック (足)");
+    expect(parts).toContain("ハイハット (左手)");
+    expect(parts).toContain("ハイハット (足)");
+    expect(parts).toContain("ライド (右手)");
+    expect(parts).toContain("ハイタム");
+    expect(parts).toContain("フロアタム");
+    // 表のラベル集合が ZONES のラベル集合と過不足なく完全一致する（10パーツと1対1）
     expect(zonePieces(demoKrCore)).toHaveLength(10);
-    for (const part of ["キック（足）", "スネア", "ライド", "クラッシュ"]) {
-      expect(parts).toContain(part);
-    }
+    expect([...parts].sort()).toEqual([...zoneLabels(demoKrCore)].sort());
     // 表は要約であり、正本は設定画面の図と凡例である旨の注記
     expect(demoHtml).toContain("この表は主なキーの要約です。全割り当ては下の設定画面の図と凡例が正本です。");
   });
