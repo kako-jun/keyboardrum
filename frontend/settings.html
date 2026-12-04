@@ -16,8 +16,12 @@
     <div class="body">
       <div id="notices" aria-live="polite"></div>
 
-      <section>
-        <h2>キーボード</h2>
+      <div class="settings-tabs" role="tablist" aria-label="設定のグループ">
+        <button type="button" class="settings-tab" role="tab" id="tab-keyboard" data-tab-target="panel-keyboard" aria-controls="panel-keyboard" aria-selected="true">キーボード</button>
+        <button type="button" class="settings-tab" role="tab" id="tab-sound" data-tab-target="panel-sound" aria-controls="panel-sound" aria-selected="false" tabindex="-1">サウンド</button>
+      </div>
+
+      <section class="tab-panel" id="panel-keyboard" role="tabpanel" aria-labelledby="tab-keyboard">
         <p class="note">どのキーがどの楽器に当たっているかの一覧です（割り当ての変更はまだできません）。キーを押す／クリックすると、その音が鳴ります。</p>
         <div class="stage">
           <div id="kbd" class="kbd"></div>
@@ -26,8 +30,7 @@
         <p class="note">キー配列は US 配列の物理キー位置が基準です。図に無いキー（テンキー・JIS 固有キー等）も鳴り、「クロススティック」になります。</p>
       </section>
 
-      <section>
-        <h2>サウンド</h2>
+      <section class="tab-panel" id="panel-sound" role="tabpanel" aria-labelledby="tab-sound" hidden>
         <div class="field row">
           <label class="field-label" for="enabled">ドラムを鳴らす</label>
           <label class="switch"><input id="enabled" type="checkbox" checked /><span class="track"></span></label>

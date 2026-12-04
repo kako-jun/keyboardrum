@@ -66,6 +66,31 @@
     }
   });
 
+  // ---------- 設定タブ（グループ切替。兄弟アプリ medroa と同じ骨格） ----------
+  const tabs = [...document.querySelectorAll(".settings-tab[data-tab-target]")];
+  function selectTab(tab, { focus = false } = {}) {
+    for (const other of tabs) {
+      const selected = other === tab;
+      other.setAttribute("aria-selected", selected ? "true" : "false");
+      other.tabIndex = selected ? 0 : -1;
+      const panel = document.getElementById(other.dataset.tabTarget);
+      if (panel) panel.hidden = !selected;
+    }
+    if (focus) tab.focus();
+  }
+  tabs.forEach((tab, index) => {
+    tab.addEventListener("click", () => selectTab(tab));
+    tab.addEventListener("keydown", e => {
+      let next = null;
+      if (e.key === "ArrowRight") next = (index + 1) % tabs.length;
+      else if (e.key === "ArrowLeft") next = (index - 1 + tabs.length) % tabs.length;
+      else if (e.key === "Home") next = 0;
+      else if (e.key === "End") next = tabs.length - 1;
+      if (next !== null) { e.preventDefault(); selectTab(tabs[next], { focus: true }); }
+    });
+  });
+  if (tabs.length) selectTab(tabs.find(t => t.getAttribute("aria-selected") === "true") || tabs[0]);
+
   // ---------- 音量（即反映・保存） ----------
   const vol = $("volume");
   const savedVol = parseFloat(localStorage.getItem(VOLUME_KEY));

@@ -42,8 +42,23 @@ header { display: flex; align-items: center; justify-content: space-between; mar
 .pill.warn { color: #ffd24a; border-color: rgba(255, 210, 74, 0.45); }
 .pill.off { color: var(--text-2); }
 
-.body { display: flex; flex-direction: column; gap: 20px; }
+.body { display: flex; flex-direction: column; gap: 16px; }
 section { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
+/* section は display:flex のため、hidden 属性だけでは隠れない */
+[hidden] { display: none !important; }
+
+/* 設定タブ（兄弟アプリ共通の骨格。色だけ keyboardrum のトークンで表現） */
+.settings-tabs {
+  display: flex; flex: none; overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 8px;
+}
+.settings-tab {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  background: none; border: none; color: inherit; font: inherit; font-size: 0.8rem;
+  padding: 4px; text-align: center; cursor: pointer;
+}
+.settings-tab[aria-selected="true"] { background: rgba(255, 255, 255, 0.22); font-weight: 600; }
+.settings-tab:focus-visible { outline: 2px solid var(--amber); outline-offset: -2px; }
 h2 { margin: 0; font-size: 0.95rem; font-weight: 700; letter-spacing: 0.04em; color: var(--text); }
 .note { margin: 0; font-size: 0.85rem; opacity: 0.75; line-height: 1.6; }
 .privacy { padding-top: 4px; border-top: 1px solid var(--line); padding-top: 12px; }
