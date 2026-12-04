@@ -45,6 +45,14 @@
   }
   #ticker { flex: 1; height: 16px; overflow: hidden; white-space: nowrap; font-size: 15px; }
   #count { color: #e7e9ee; }
+  /* 公開サイト専用の控えめな訪問数とビルド日（Tauri では JS が hidden のまま残す） */
+  [hidden] { display: none !important; }
+  .footer-meta {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 12px;
+    padding: 6px 14px 8px; font-size: 12px; color: #7b8095; opacity: .6; font-variant-numeric: tabular-nums;
+  }
+  .footer-meta #visit-counter { justify-self: start; }
+  .footer-meta #build-version { justify-self: end; grid-column: 2; }
 </style>
 </head>
 <body>
@@ -62,11 +70,14 @@
     <div id="ticker"></div>
   </footer>
 
+  <div class="footer-meta" id="footer-meta" hidden><span id="visit-counter" hidden><span id="visit-count"></span> views</span><span id="build-version" hidden></span></div>
+
   <div id="hint">クリック / どれかキーを押して開始<br><span style="font-size:11px">スペース=キック（足）、左=ハイハット/スネア、右=ライド、どのキーも鳴ります</span></div>
 
 <script src="kr-core.js"></script>
 <script src="kr-audio.js"></script>
 <script src="kr-input.js"></script>
 <script src="app-web.js"></script>
+<script src="footer-meta.js"></script>
 </body>
 </html>

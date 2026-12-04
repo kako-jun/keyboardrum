@@ -170,9 +170,20 @@ Tauri は「Web アプリを native の殻で包む」もの。`frontend/` が W
 その**ビルド出力を消費して**デスクトップアプリに包むだけ。1フォルダで同居する。
 
 - **Web サイト**：`frontend/` をそのまま静的ホスティング（Cloudflare Pages / `keyboardrum.llll-ll.com`）。
-  `npm run build` → 静的出力をデプロイ（#6）。
+  `npm run build`（`scripts/build-date.mjs` が `frontend/build-date.json` を生成）→ `frontend/` をデプロイ（#6）。
+  Cloudflare Pages の設定: Build command = `npm run build`、Build output directory = `frontend`。
 - **デスクトップアプリ**：`npm run tauri:build` で**同じ frontend** を native バイナリに同梱（#4・GitHub Releases）。
 - `tauri.conf.json` の `frontendDist` が frontend の出力を指すだけ＝二重実装しない。
+
+### 公開サイトのフッタ（訪問カウンタとバージョン）
+
+公開サイト（`index.html`）の最下段に、左 `N views`（Nostalgic Counter・ID `keyboardrum-663f54e8`）、右 `vYYYY-MM-DD`
+（日本時間のビルド日）を出す。実装は `frontend/footer-meta.js`（mise の `counter.js` と同じ作り）。
+
+- 読込ごとに `https://api.nostalgic.llll-ll.com/visit?action=increment&id=keyboardrum-663f54e8&format=text` を `cache: no-store` で呼ぶ。応答が ok かつ本文が数字だけのときだけ `Number(n).toLocaleString()` + ` views` を出す。失敗・非数字は非表示。
+- バージョンは `build-date.json`（`npm run build` が生成。git 管理外）を読む。無ければ非表示（fail safe）。手動更新は不要で、同日の複数ビルドは同じ表記。
+- **デスクトップアプリ（Tauri）では出さず、取得もしない**。`window.__TAURI__` / `__TAURI_INTERNALS__` が無く、かつ `location.protocol` が `http:` / `https:` のときだけ有効（Windows の WebView2 は `http://tauri.localhost` なのでプロトコルだけでは判別できない）。
+- 見た目は控えめ: 12px・`opacity: .6`・`font-variant-numeric: tabular-nums`・色は既存のミュート色 `#7b8095`。`hidden` 属性＋`[hidden] { display: none !important; }`。
 
 ### プラットフォーム差は1箇所（InputAdapter）に閉じ込める
 
