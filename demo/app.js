@@ -10,6 +10,15 @@
   const ENABLED_KEY = "kr.enabled"; // デモには常駐側が無いので、スイッチの状態はここに保存する
   const $ = id => document.getElementById(id);
 
+  // localStorage が使えない環境（プライベートモード・ストレージ無効等）でも
+  // デモ自体は止めない。例外時は「保存できないだけ」に落とし、初期値で続行する。
+  function safeGet(key) {
+    try { return localStorage.getItem(key); } catch { return null; }
+  }
+  function safeSet(key, value) {
+    try { localStorage.setItem(key, value); } catch { /* 保存できないだけ */ }
+  }
+
   // ---------- キーボード図（frontend/app-settings.js の生成方法を踏襲） ----------
   const keyEls = {};    // code -> element
   const legendEls = {}; // piece -> element
@@ -53,7 +62,7 @@
   }
 
   // ---------- オンオフ（スイッチと状態ピルの連動・自動保存） ----------
-  let enabled = localStorage.getItem(ENABLED_KEY) !== "0";
+  let enabled = safeGet(ENABLED_KEY) !== "0";
   function renderState() {
     $("enabled").checked = enabled;
     const pill = $("pill");
@@ -62,7 +71,7 @@
   }
   $("enabled").addEventListener("change", e => {
     enabled = e.target.checked;
-    localStorage.setItem(ENABLED_KEY, enabled ? "1" : "0");
+    safeSet(ENABLED_KEY, enabled ? "1" : "0");
     renderState();
   });
   renderState();
@@ -92,17 +101,21 @@
     if (piece) KRAudio.play(piece);
   });
   window.addEventListener("keyup", e => filter.release(e.code));
+  // キーを押したままページを離れると keyup が届かず押下状態が残り、復帰後の
+  // 最初の1打が欠落する。フォーカス喪失・非表示化のタイミングでフィルタを初期化する。
+  window.addEventListener("blur", () => filter.reset());
+  document.addEventListener("visibilitychange", () => { if (document.hidden) filter.reset(); });
 
   // ---------- 音量（即反映・保存。本物と同じ kr.volume） ----------
   const vol = $("volume");
-  const savedVol = parseFloat(localStorage.getItem(VOLUME_KEY));
+  const savedVol = parseFloat(safeGet(VOLUME_KEY));
   const initial = Number.isNaN(savedVol) ? 1 : Math.min(1, Math.max(0, savedVol));
-  if (!Number.isNaN(savedVol) && initial !== savedVol) localStorage.setItem(VOLUME_KEY, String(initial));
+  if (!Number.isNaN(savedVol) && initial !== savedVol) safeSet(VOLUME_KEY, String(initial));
   vol.value = Math.round(initial * 100); $("volume-value").textContent = vol.value + "%"; KRAudio.setVolume(initial);
   vol.addEventListener("input", () => {
     const v = vol.value / 100;
     $("volume-value").textContent = vol.value + "%";
     KRAudio.setVolume(v);
-    localStorage.setItem(VOLUME_KEY, String(v));
+    safeSet(VOLUME_KEY, String(v));
   });
 })();
