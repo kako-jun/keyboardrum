@@ -50,6 +50,7 @@ describe("音量%表示", () => {
 
   // 回帰観点: % 表示化に伴い、保存・送信の値まで % 付き文字列化されていないことの確認
   it("V3: 保存と kr-volume 送信は % 付き文字列でなく数値のままである", () => {
+    expect(js).toContain('const VOLUME_KEY = "kr.volume";');
     expect(js).toContain("localStorage.setItem(VOLUME_KEY, String(v))");
     expect(js).toContain('T.event.emit("kr-volume", { volume: v })');
     const saveLine = js.split("\n").find(l => l.includes("localStorage.setItem(VOLUME_KEY, String(v))"));
@@ -95,6 +96,7 @@ describe("タブの静的構造（settings.html）", () => {
   it("S5: #notices はタブリストより前にあり、.privacy 注記は両パネルの外・末尾にある", () => {
     expect(html.indexOf('id="notices"')).toBeLessThan(html.indexOf('role="tablist"'));
     const privacy = html.indexOf('class="note privacy"');
+    expect(html).toContain("保存も送信もしません");
     expect(privacy).toBeGreaterThan(html.indexOf('id="panel-keyboard"'));
     expect(privacy).toBeGreaterThan(html.indexOf('id="panel-sound"'));
     // パネル内ではなく、panel-sound の </section> より後（タブ外・末尾）にある
