@@ -1,0 +1,24 @@
+/* keyboardrum デモ固有。ここが担うのは、共通シェル（shell.css）が参照する
+ * CSS 変数の実値と、設定画面をデモへ埋め込むための上書きだけ。
+ * ステージ背景（放射グラデーション・スピーカー布・木の台）を含む設定パネルの
+ * 見た目は settings.css（frontend/settings.css のコピー）が担当する。 */
+:root {
+  --demo-accent: #ffb14a;                          /* ステージ照明の琥珀 */
+  --demo-text: #f1ece4;
+  --demo-muted: rgba(241, 236, 228, 0.75);
+}
+
+/* 案内セクションの飾り（アプリ名の発光は設定画面のタイトルと同じ琥珀の光） */
+.demo-app-name b { text-shadow: 0 0 14px rgba(255, 177, 74, 0.45); }
+.demo-section h2 { color: var(--demo-text); }
+.demo-mapping .demo-mapping-keys { color: var(--demo-muted); }
+
+/* 埋め込み用の上書き（settings.css は書き換えない） */
+/* シェル側で幅を決めるので、パネル自身の max-width / 中央寄せは不要 */
+.demo-shell .panel { max-width: none; margin: 0; }
+/* 案内ボックスは .body の gap で間隔が付くので、コピー元の下マージンは打ち消す */
+.demo-panel .notice { margin-bottom: 0; }
+/* 狭い画面ではウィンドウ端の余白を詰めてキー図の幅を確保する */
+@media (max-width: 640px) {
+  body { padding: 16px; }
+}

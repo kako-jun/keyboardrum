@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>keyboardrum ブラウザ版デモ</title>
+<link rel="stylesheet" href="shell.css" />
+<link rel="stylesheet" href="settings.css" />
+<link rel="stylesheet" href="app.css" />
+</head>
+<body>
+  <div class="demo-shell">
+    <section class="demo-intro">
+      <header class="demo-intro-header">
+        <h1 class="demo-app-name"><b>keyboardrum</b></h1>
+        <p class="demo-lead">タイプするたびにドラムが鳴る常駐楽器。キーボードの領域がドラムキットに割り当てられていて、普通に文章やコードを打つだけでビートになります。</p>
+      </header>
+
+      <section class="demo-section">
+        <h2>何ができるか</h2>
+        <p>キーの領域ごとにドラムのパーツが割り当てられています。どの物理キーも鳴り、割り当ての無いキーはクロススティックになります。</p>
+        <ul class="demo-mapping">
+          <li><span class="demo-mapping-part">キック (足)</span><span class="demo-mapping-keys">Space</span></li>
+          <li><span class="demo-mapping-part">スネア</span><span class="demo-mapping-keys">左ホーム段 A S D F G</span></li>
+          <li><span class="demo-mapping-part">ハイハット (左手)</span><span class="demo-mapping-keys">左上段 Q W E R T</span></li>
+          <li><span class="demo-mapping-part">ハイハット (足)</span><span class="demo-mapping-keys">左端 Tab・Caps・左 Shift など</span></li>
+          <li><span class="demo-mapping-part">ライド (右手)</span><span class="demo-mapping-keys">右ホーム段 H J K L ;</span></li>
+          <li><span class="demo-mapping-part">ハイタム</span><span class="demo-mapping-keys">左下段 Z X C V B・↑（ハイタム）</span></li>
+          <li><span class="demo-mapping-part">フロアタム</span><span class="demo-mapping-keys">右下段 N M , . /・↓（フロアタム）</span></li>
+          <li><span class="demo-mapping-part">オープンハット</span><span class="demo-mapping-keys">右端 [ ] \ '</span></li>
+          <li><span class="demo-mapping-part">クラッシュ</span><span class="demo-mapping-keys">右上段 Y U I O P・数字・Esc・F行・Enter など</span></li>
+          <li><span class="demo-mapping-part">クロススティック</span><span class="demo-mapping-keys">Ins・Home・Del など図の右側のキーや、割り当ての無いキー</span></li>
+        </ul>
+        <p>この表は主なキーの要約です。全割り当ては下の設定画面の図と凡例が正本です。</p>
+      </section>
+
+      <section class="demo-section">
+        <h2>このデモで試せること</h2>
+        <ul class="demo-list">
+          <li>下の設定画面は本物そっくりの再現です。キー図をクリックしても、このページにフォーカスがある状態で実際にキーを打っても、音が鳴って図が光ります。</li>
+          <li>音量と「ドラムを鳴らす」スイッチもそのまま効きます（操作した瞬間に反映され、自動で保存されます）。</li>
+        </ul>
+      </section>
+
+      <section class="demo-section">
+        <h2>本物（常駐版）との違い</h2>
+        <ul class="demo-list">
+          <li>このデモは、このページにフォーカスがある間だけ鳴ります。タスクトレイへの常駐はありません。</li>
+          <li>常駐版では、他のアプリを使っている間も打鍵でドラムが鳴ります。</li>
+          <li>打鍵の内容は、このデモでも本物でも、保存も送信もしません。</li>
+        </ul>
+      </section>
+
+      <section class="demo-section">
+        <h2>インストール版</h2>
+        <p>常駐版（デスクトップアプリ）は <a class="demo-link" href="https://github.com/kako-jun/keyboardrum">GitHub リポジトリ</a> から入手できます。</p>
+      </section>
+    </section>
+
+    <main class="panel demo-panel">
+      <header>
+        <div class="title"><b>keyboardrum</b> <span>設定</span></div>
+        <span id="pill" class="pill" role="status"></span>
+      </header>
+
+      <div class="body">
+        <div id="notices" aria-live="polite">
+          <div class="notice info"><strong>ブラウザ版デモです</strong><span>下の設定画面は本物の再現で、キー図・音量・オンオフをそのまま試せます。タスクトレイへの常駐はなく、このページを離れると鳴りません。</span></div>
+        </div>
+
+        <div class="settings-tabs" role="tablist" aria-label="設定のグループ">
+          <button type="button" class="settings-tab" role="tab" id="tab-keyboard" data-tab-target="panel-keyboard" aria-controls="panel-keyboard" aria-selected="true">キーボード</button>
+          <button type="button" class="settings-tab" role="tab" id="tab-sound" data-tab-target="panel-sound" aria-controls="panel-sound" aria-selected="false" tabindex="-1">サウンド</button>
+        </div>
+
+        <section class="tab-panel" id="panel-keyboard" role="tabpanel" aria-labelledby="tab-keyboard">
+          <p class="note">どのキーがどの楽器に当たっているかの一覧です（割り当ての変更はまだできません）。キーを押す／クリックすると、その音が鳴ります。</p>
+          <div class="stage">
+            <div id="kbd" class="kbd"></div>
+          </div>
+          <ul id="legend" class="legend"></ul>
+          <p class="note">キー配列は US 配列の物理キー位置が基準です。図に無いキー（テンキー・JIS 固有キー等）も鳴り、「クロススティック」になります。</p>
+        </section>
+
+        <section class="tab-panel" id="panel-sound" role="tabpanel" aria-labelledby="tab-sound" hidden>
+          <div class="field row">
+            <label class="field-label" for="enabled">ドラムを鳴らす</label>
+            <label class="switch"><input id="enabled" type="checkbox" checked /><span class="track"></span></label>
+          </div>
+          <div class="field">
+            <label class="field-label" for="volume">音量</label>
+            <div class="range-row">
+              <input id="volume" type="range" min="0" max="100" value="100" />
+              <span id="volume-value" class="range-value">100%</span>
+            </div>
+          </div>
+        </section>
+
+        <p class="note privacy">打鍵の内容（どの文字を打ったか）は保存も送信もしません。押されたキーの位置から音を鳴らすだけで、画面にも記録しません。</p>
+      </div>
+    </main>
+  </div>
+
+<script src="kr-core.js"></script>
+<script src="kr-audio.js"></script>
+<script src="shell.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

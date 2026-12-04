@@ -63,6 +63,14 @@ describe("発音フィルタ", () => {
     c.set(200);
     expect(f.press("KeyA")).toBe("snare");
   });
+  it("reset() すると keyup を経なくても同じキーを再び押せる", () => {
+    const c = clock(); const f = createHitFilter({ now: c.now });
+    expect(f.press("KeyA")).toBe("snare");
+    f.reset();
+    // reset が消すのは押下中集合のみ。同一パーツの合流窓（14ms）を過ぎてから再押下する
+    c.set(100);
+    expect(f.press("KeyA")).toBe("snare");
+  });
   it("異なるパーツの同時押しは両方鳴る（ポリフォニー）", () => {
     const c = clock(); const f = createHitFilter({ now: c.now });
     expect(f.press("Space")).toBe("kick");
