@@ -5,6 +5,7 @@
     "dev": "npx --yes serve frontend -l 1420",
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build",
+    "build": "node scripts/build-date.mjs",
     "lint": "eslint frontend tests",
     "test": "vitest run"
   },
