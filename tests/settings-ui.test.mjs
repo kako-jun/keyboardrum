@@ -46,7 +46,8 @@ describe("音量%表示", () => {
     expect(assignments.length).toBe(2);
   });
 
-  it("R3: 保存と kr-volume 送信は % 付き文字列でなく数値のままである", () => {
+  // 回帰観点: % 表示化に伴い、保存・送信の値まで % 付き文字列化されていないことの確認
+  it("V3: 保存と kr-volume 送信は % 付き文字列でなく数値のままである", () => {
     expect(js).toContain("localStorage.setItem(VOLUME_KEY, String(v))");
     expect(js).toContain('T.event.emit("kr-volume", { volume: v })');
     const saveLine = js.split("\n").find(l => l.includes("localStorage.setItem(VOLUME_KEY"));
@@ -63,11 +64,13 @@ describe("タブの静的構造（settings.html）", () => {
     expect(html.match(/role="tabpanel"/g)).toHaveLength(2);
   });
 
-  it("S2: 各タブの aria-controls と各パネルの aria-labelledby が相互に一致する", () => {
+  it("S2: 各タブの aria-controls と各パネルの aria-labelledby が相互に一致し、data-tab-target も aria-controls と一致する", () => {
     for (const tabId of ["tab-keyboard", "tab-sound"]) {
       const tab = tagWithId(html, tabId);
       const panelId = attr(tab, "aria-controls");
       expect(panelId).toBeTruthy();
+      // JS（selectTab）は data-tab-target でパネルを引くため、切替先と ARIA の指す先が一致すること
+      expect(attr(tab, "data-tab-target")).toBe(panelId);
       const panel = tagWithId(html, panelId);
       expect(panel).not.toBe("");
       expect(attr(panel, "aria-labelledby")).toBe(tabId);
@@ -159,7 +162,8 @@ describe("CSS（settings.css）", () => {
     expect(design).toContain("rgba(255,255,255,0.4)");
   });
 
-  it("C6: clamp(26px, 3.7vw, 42px) の境界値（702→26 / 703→26.01 / 1135→41.995 / 1136→42）", () => {
+  // CSS の clamp() の実際の描画挙動は検証しておらず、抽出した引数でテスト側が再現計算した算術上の境界を固定するだけ
+  it("C6: CSS から抽出した clamp 引数の算術上の境界値（描画挙動ではなく値の固定として検証）（702→26 / 703→26.01 / 1135→41.995 / 1136→42）", () => {
     const m = css.match(/--u:\s*clamp\(([\d.]+)px,\s*([\d.]+)vw,\s*([\d.]+)px\)/);
     expect(m).not.toBeNull();
     const [min, vwRate, max] = [Number(m[1]), Number(m[2]), Number(m[3])];
@@ -168,6 +172,22 @@ describe("CSS（settings.css）", () => {
     expect(clamp(703)).toBeCloseTo(26.011, 5);
     expect(clamp(1135)).toBeCloseTo(41.995, 5);
     expect(clamp(1136)).toBeCloseTo(42, 5);
+  });
+});
+
+describe("新規仕様の静的検証（app-settings.js）", () => {
+  it("D1: 音量初期化に 0〜1 の clamp があり、clamp で変わった場合に localStorage へ書き戻す", () => {
+    expect(js).toContain("Math.min(1, Math.max(0, savedVol))");
+    expect(js).toContain(
+      "if (!Number.isNaN(savedVol) && initial !== savedVol) localStorage.setItem(VOLUME_KEY, String(initial));"
+    );
+  });
+
+  it("D2: selectTab に対象パネルが無い場合の早期 return ガードが切替処理より前にある", () => {
+    const body = js.slice(js.indexOf("function selectTab"), js.indexOf("tabs.forEach"));
+    const guard = "if (!document.getElementById(tab.dataset.tabTarget)) return;";
+    expect(body).toContain(guard);
+    expect(body.indexOf(guard)).toBeLessThan(body.indexOf("for (const other of tabs)"));
   });
 });
 
