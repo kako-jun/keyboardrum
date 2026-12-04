@@ -7,7 +7,7 @@
   --line: rgba(255, 255, 255, 0.1);
   --amber: #ffb14a;      /* ステージ照明の琥珀 */
   --font: "Inter", "Noto Sans JP", system-ui, -apple-system, sans-serif;
-  --u: clamp(28px, 4.1vw, 42px); /* キー 1 単位 */
+  --u: clamp(26px, 3.7vw, 42px); /* キー 1 単位（最小窓 760px でもキーボード図が横スクロールしない幅） */
   --kgap: 4px;
 }
 * { box-sizing: border-box; }
@@ -42,11 +42,25 @@ header { display: flex; align-items: center; justify-content: space-between; mar
 .pill.warn { color: #ffd24a; border-color: rgba(255, 210, 74, 0.45); }
 .pill.off { color: var(--text-2); }
 
-.body { display: flex; flex-direction: column; gap: 20px; }
+.body { display: flex; flex-direction: column; gap: 16px; }
 section { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
-h2 { margin: 0; font-size: 0.95rem; font-weight: 700; letter-spacing: 0.04em; color: var(--text); }
+/* section は display:flex のため、hidden 属性だけでは隠れない */
+[hidden] { display: none !important; }
+
+/* 設定タブ（兄弟アプリ共通の骨格。色だけ keyboardrum のトークンで表現） */
+.settings-tabs {
+  display: flex; flex: none; overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 8px;
+}
+.settings-tab {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  background: none; border: none; color: inherit; font: inherit; font-size: 0.8rem;
+  padding: 4px; text-align: center; cursor: pointer;
+}
+.settings-tab[aria-selected="true"] { background: rgba(255, 255, 255, 0.22); font-weight: 600; }
+.settings-tab:focus-visible { outline: 2px solid var(--amber); outline-offset: -2px; }
 .note { margin: 0; font-size: 0.85rem; opacity: 0.75; line-height: 1.6; }
-.privacy { padding-top: 4px; border-top: 1px solid var(--line); padding-top: 12px; }
+.privacy { border-top: 1px solid var(--line); padding-top: 12px; }
 
 /* 案内（常に画面に出す。暗黙にしない） */
 .notice {
@@ -105,7 +119,7 @@ h2 { margin: 0; font-size: 0.95rem; font-weight: 700; letter-spacing: 0.04em; co
 .field.row { flex-direction: row; align-items: center; justify-content: space-between; }
 .field-label { font-size: 0.95rem; font-weight: 600; }
 .range-row { display: flex; align-items: center; gap: 12px; }
-.range-value { min-width: 3ch; text-align: right; font-size: 0.9rem; opacity: 0.9; }
+.range-value { min-width: 4ch; text-align: right; font-size: 0.9rem; opacity: 0.9; }
 input[type="range"] { flex: 1; accent-color: var(--amber); }
 .switch { position: relative; display: inline-block; width: 44px; height: 24px; cursor: pointer; }
 .switch input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }

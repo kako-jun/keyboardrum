@@ -66,14 +66,41 @@
     }
   });
 
+  // ---------- 設定タブ（グループ切替。兄弟アプリ medroa と同じ骨格） ----------
+  const tabs = [...document.querySelectorAll(".settings-tab[data-tab-target]")];
+  function selectTab(tab, { focus = false } = {}) {
+    if (!document.getElementById(tab.dataset.tabTarget)) return;
+    for (const other of tabs) {
+      const selected = other === tab;
+      other.setAttribute("aria-selected", selected ? "true" : "false");
+      other.tabIndex = selected ? 0 : -1;
+      const panel = document.getElementById(other.dataset.tabTarget);
+      if (panel) panel.hidden = !selected;
+    }
+    if (focus) tab.focus();
+  }
+  tabs.forEach((tab, index) => {
+    tab.addEventListener("click", () => selectTab(tab));
+    tab.addEventListener("keydown", e => {
+      let next = null;
+      if (e.key === "ArrowRight") next = (index + 1) % tabs.length;
+      else if (e.key === "ArrowLeft") next = (index - 1 + tabs.length) % tabs.length;
+      else if (e.key === "Home") next = 0;
+      else if (e.key === "End") next = tabs.length - 1;
+      if (next !== null) { e.preventDefault(); selectTab(tabs[next], { focus: true }); }
+    });
+  });
+  if (tabs.length) selectTab(tabs.find(t => t.getAttribute("aria-selected") === "true") || tabs[0]);
+
   // ---------- 音量（即反映・保存） ----------
   const vol = $("volume");
   const savedVol = parseFloat(localStorage.getItem(VOLUME_KEY));
-  const initial = Number.isNaN(savedVol) ? 1 : savedVol;
-  vol.value = Math.round(initial * 100); $("volume-value").textContent = vol.value; KRAudio.setVolume(initial);
+  const initial = Number.isNaN(savedVol) ? 1 : Math.min(1, Math.max(0, savedVol));
+  if (!Number.isNaN(savedVol) && initial !== savedVol) localStorage.setItem(VOLUME_KEY, String(initial));
+  vol.value = Math.round(initial * 100); $("volume-value").textContent = vol.value + "%"; KRAudio.setVolume(initial);
   vol.addEventListener("input", () => {
     const v = vol.value / 100;
-    $("volume-value").textContent = vol.value;
+    $("volume-value").textContent = vol.value + "%";
     KRAudio.setVolume(v);
     localStorage.setItem(VOLUME_KEY, String(v));
     if (T) T.event.emit("kr-volume", { volume: v });
