@@ -69,6 +69,7 @@
   // ---------- 設定タブ（グループ切替。兄弟アプリ medroa と同じ骨格） ----------
   const tabs = [...document.querySelectorAll(".settings-tab[data-tab-target]")];
   function selectTab(tab, { focus = false } = {}) {
+    if (!document.getElementById(tab.dataset.tabTarget)) return;
     for (const other of tabs) {
       const selected = other === tab;
       other.setAttribute("aria-selected", selected ? "true" : "false");
@@ -94,7 +95,8 @@
   // ---------- 音量（即反映・保存） ----------
   const vol = $("volume");
   const savedVol = parseFloat(localStorage.getItem(VOLUME_KEY));
-  const initial = Number.isNaN(savedVol) ? 1 : savedVol;
+  const initial = Number.isNaN(savedVol) ? 1 : Math.min(1, Math.max(0, savedVol));
+  if (!Number.isNaN(savedVol) && initial !== savedVol) localStorage.setItem(VOLUME_KEY, String(initial));
   vol.value = Math.round(initial * 100); $("volume-value").textContent = vol.value + "%"; KRAudio.setVolume(initial);
   vol.addEventListener("input", () => {
     const v = vol.value / 100;
