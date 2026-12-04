@@ -69,14 +69,15 @@
 
   // ---------- 発音 ----------
   const filter = createHitFilter();
-  // キー図クリック＝そのキーの音をプレビュー（ユーザー操作内なので確実に鳴る）
+  // キー図クリック＝そのキーの音をプレビュー。本物の設定画面と同じく、
+  // スイッチ（オンオフ）に関係なく常に発音＋点灯する（ユーザー操作内なので確実に鳴る）
   $("kbd").addEventListener("pointerdown", e => {
     const k = e.target.closest(".key"); if (!k) return;
     flash(k.dataset.code);
-    if (!enabled) return;
     KRAudio.unlock(); KRAudio.play(k.dataset.piece);
   });
-  // ページにフォーカス中の物理キー入力（デモはフォーカス専用）
+  // ページにフォーカス中の物理キー入力（デモはフォーカス専用）。
+  // 点灯はスイッチに関係なく常時、発音はスイッチがオンのときだけ（デモには常駐エンジンが無いため）
   const PREVENT = new Set(["Space", "Backspace", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
   window.addEventListener("keydown", e => {
     if (e.repeat) return; // オートリピート無視（1押下＝1打）
