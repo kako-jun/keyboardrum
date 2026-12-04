@@ -6,6 +6,8 @@ const js = readFileSync(new URL("../frontend/app-settings.js", import.meta.url),
 const css = readFileSync(new URL("../frontend/settings.css", import.meta.url), "utf8");
 const design = readFileSync(new URL("../DESIGN.md", import.meta.url), "utf8");
 
+// テスト ID の接頭辞: V=音量 / S=タブ構造 / T-static=タブ挙動の静的側面 / C=CSS / D=新規仕様 / DS=DESIGN 同期
+
 // id を持つ開始タグを 1 つ取り出す
 function tagWithId(source, id) {
   const m = source.match(new RegExp(`<[^>]*\\bid="${id}"[^>]*>`));
@@ -50,7 +52,7 @@ describe("音量%表示", () => {
   it("V3: 保存と kr-volume 送信は % 付き文字列でなく数値のままである", () => {
     expect(js).toContain("localStorage.setItem(VOLUME_KEY, String(v))");
     expect(js).toContain('T.event.emit("kr-volume", { volume: v })');
-    const saveLine = js.split("\n").find(l => l.includes("localStorage.setItem(VOLUME_KEY"));
+    const saveLine = js.split("\n").find(l => l.includes("localStorage.setItem(VOLUME_KEY, String(v))"));
     const emitLine = js.split("\n").find(l => l.includes('"kr-volume"'));
     expect(saveLine).not.toContain("%");
     expect(emitLine).not.toContain("%");
@@ -192,7 +194,7 @@ describe("新規仕様の静的検証（app-settings.js）", () => {
 });
 
 describe("DESIGN.md の同期", () => {
-  it("D1: タブ骨格と「16px | 本文の要素間」があり、旧記述（20px の表行・セクション間）が残っていない", () => {
+  it("DS1: タブ骨格と「16px | 本文の要素間」があり、旧記述（20px の表行・セクション間）が残っていない", () => {
     expect(design).toContain("**タブ**（設定グループの切替）");
     expect(design).toContain("全グループを縦に積まない");
     expect(design).toContain("| 16px | 本文の要素間");
@@ -200,7 +202,7 @@ describe("DESIGN.md の同期", () => {
     expect(design).not.toContain("セクション間");
   });
 
-  it("D2: DESIGN.md のタブ体裁の値（8px／0.4枠／選択中0.22地＋600／0.8rem／矢印キー）が CSS 実装値と一致する", () => {
+  it("DS2: DESIGN.md のタブ体裁の値（8px／0.4枠／選択中0.22地＋600／0.8rem／矢印キー）が CSS 実装値と一致する", () => {
     // DESIGN.md 側の記述
     expect(design).toContain("角丸 8px");
     expect(design).toContain("rgba(255,255,255,0.4)");
