@@ -31,7 +31,7 @@ python3 -m http.server 8000
 
 - `app.css` — 夜のライブハウス風ダークテーマ（DESIGN.md の keyboardrum 固有配色）と、共通シェル用 CSS 変数の実値。設定画面の埋め込みに必要な調整も、コピー元の `settings.css` を書き換えず、ここでの上書きで行います。
 - `index.html` の文案・設定項目の中身 — 構造は `frontend/settings.html` を踏襲（ヘッダ＋状態ピル、`#notices` の常時表示案内、タブ「キーボード」「サウンド」、末尾のプライバシー注記）。
-- `app.js` — デモ固有の結線。キー図と凡例を KRCore から生成し、キー図クリック／物理キー入力で点灯＋発音します。音量・オンオフは本物と同じく即反映・自動保存（`localStorage` の `kr.*` キー）です。
+- `app.js` — デモ固有の結線。キー図と凡例を KRCore から生成し、キー図クリック／物理キー入力で点灯＋発音します。音量・オンオフはどちらも即反映・自動保存ですが、保存先は分かれます。音量は本物と同じ `localStorage` の `kr.volume` に保存し、オンオフは本物では常駐側の状態（`localStorage` 保存ではない）なので、常駐側が無いデモ用に `kr.enabled` に保存します。
 - `settings.css` — **`frontend/settings.css` のコピー**です（ファイル冒頭のコメントにも明記）。本物の設定画面の見た目をそのまま使うために置いています。
 - `kr-core.js` / `kr-audio.js` — **`frontend/` の同名ファイルの verbatim コピー**です。ファイル自体は改変していません。
 
