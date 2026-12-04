@@ -1,8 +1,7 @@
-/* keyboardrum デモ固有のテーマ（夜のライブハウス風ダークテーマ。DESIGN.md の
- * keyboardrum 固有配色：琥珀・青紫・足元の赤、スピーカー布、木の台、金属の縁）。
- * 共通シェル（shell.css）が参照する CSS 変数の実値もここで定義する。
- * 設定パネルの中身の見た目は settings.css（frontend/settings.css のコピー）が担当し、
- * ここにはデモへの埋め込みに必要な上書きだけを書く。 */
+/* keyboardrum デモ固有。ここが担うのは、共通シェル（shell.css）が参照する
+ * CSS 変数の実値と、設定画面をデモへ埋め込むための上書きだけ。
+ * ステージ背景（放射グラデーション・スピーカー布・木の台）を含む設定パネルの
+ * 見た目は settings.css（frontend/settings.css のコピー）が担当する。 */
 :root {
   --demo-accent: #ffb14a;                          /* ステージ照明の琥珀 */
   --demo-text: #f1ece4;
