@@ -70,10 +70,10 @@
   const vol = $("volume");
   const savedVol = parseFloat(localStorage.getItem(VOLUME_KEY));
   const initial = Number.isNaN(savedVol) ? 1 : savedVol;
-  vol.value = Math.round(initial * 100); $("volume-value").textContent = vol.value; KRAudio.setVolume(initial);
+  vol.value = Math.round(initial * 100); $("volume-value").textContent = vol.value + "%"; KRAudio.setVolume(initial);
   vol.addEventListener("input", () => {
     const v = vol.value / 100;
-    $("volume-value").textContent = vol.value;
+    $("volume-value").textContent = vol.value + "%";
     KRAudio.setVolume(v);
     localStorage.setItem(VOLUME_KEY, String(v));
     if (T) T.event.emit("kr-volume", { volume: v });
