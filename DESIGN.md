@@ -89,6 +89,13 @@ PCで文字を打つたびに、入力のついでにドラムが鳴る常駐ア
    - 実装（`KRCore.createHitFilter`）：`lastHit[piece]` に最終発音時刻を保持。同一パーツが `COALESCE_MS`(=14ms) 内に
      再来したら無視。異なるパーツは各自の時刻なので独立に同時発音できる。
 3. **オートリピート無視**：`keydown.repeat` を捨て、1物理押下＝1打。`keyup` で再武装。
+4. **タップ入力（Web 版トップ画面）**：各 `.zone` の `pointerdown` でそのパーツを直接鳴らす（`filter.tap(piece)`）。
+   `pointerdown` は指ごとに発火するので複数指の同時タップは全部鳴る。合流窓は「2 キーが同時に同じ楽器へ当たる」ための
+   ものでタップには当てはまらず、通すと同じパネルを 2 本指で叩いた時に片方が間引かれるため、**タップは合流窓・オートリピート判定を通さず別扱い**。
+   `touch-action:none` と `user-select`/`-webkit-touch-callout` 抑止でスクロール・ダブルタップズーム・長押しメニューを出さない。
+   最初のタップ（`#hint` の `pointerdown`）で `KRAudio.unlock`。`#hint` の文言は `(hover: none) and (pointer: coarse)` の端末だけ
+   「タップして叩く」に CSS で出し分け、主文＋補足を縦積み（`text-wrap: balance`・`line-break: strict`・左右 padding）にして狭い幅でも折り返しを整える。
+   Tauri 側（音声窓）は変更なし。
 
 ## 音色
 

@@ -11,7 +11,8 @@
     margin: 0; height: 100%;
     background: #0e0f13; color: #e7e9ee;
     font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    -webkit-user-select: none; user-select: none;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
     overflow: hidden;
   }
   body { display: flex; flex-direction: column; }
@@ -28,7 +29,20 @@
     z-index: 5; text-align: center; line-height: 1.7;
   }
   #hint.off { display: none; }
+  /* 文言は縦積み（主文＋補足）。狭い幅でも余白を取り、バランス折り返し＋禁則で「、」「/」を行頭に出さない */
+  #hint .hint-body { display: flex; flex-direction: column; align-items: center; gap: 8px;
+    max-width: 26em; padding: 0 24px; }
+  #hint .hint-main { font-size: 14px; text-wrap: balance; line-break: strict; overflow-wrap: anywhere; }
+  #hint .hint-sub { font-size: 11px; text-wrap: balance; line-break: strict; overflow-wrap: anywhere; }
+  /* 物理キーボードの無いタッチ端末では「タップして叩く」文言に出し分ける（キーボード端末の文言は不変） */
+  .hint-touch { display: none !important; }
+  @media (hover: none) and (pointer: coarse) {
+    .hint-kb { display: none !important; }
+    .hint-touch { display: flex !important; }
+    #hint .hint-main { font-size: 16px; }
+  }
   main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 14px; }
+  .kit, .zone { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .kit { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex: 1; }
   .zone {
     border: 1px solid #2a2d38; border-radius: 8px; padding: 8px 10px;
@@ -72,7 +86,10 @@
 
   <div class="footer-meta" id="footer-meta" hidden><span id="visit-counter" hidden><span id="visit-count"></span> views</span><span id="build-version" hidden></span></div>
 
-  <div id="hint">クリック / どれかキーを押して開始<br><span style="font-size:11px">スペース=キック（足）、左=ハイハット/スネア、右=ライド、どのキーも鳴ります</span></div>
+  <div id="hint">
+    <div class="hint-body hint-kb"><span class="hint-main">クリック / どれかキーを押して開始</span><span class="hint-sub">スペース=キック（足）、左=ハイハット/スネア、右=ライド、どのキーも鳴ります</span></div>
+    <div class="hint-body hint-touch"><span class="hint-main">タップして叩く</span><span class="hint-sub">パネルをタップ（複数の指でも鳴ります）</span></div>
+  </div>
 
 <script src="kr-core.js"></script>
 <script src="kr-audio.js"></script>
