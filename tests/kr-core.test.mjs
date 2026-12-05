@@ -97,6 +97,23 @@ describe("発音フィルタ", () => {
   });
 });
 
+describe("タップ入力（filter.tap）", () => {
+  it("同一パーツの連続・同時タップも間引かない（合流・オートリピートの対象外）", () => {
+    const c = clock(); const f = createHitFilter({ now: c.now });
+    expect(f.tap("snare")).toBe("snare");
+    expect(f.tap("snare")).toBe("snare");
+    expect(f.tap("kick")).toBe("kick");
+    expect(f.stats.total).toBe(3);
+    expect(f.stats.hits.snare).toBe(2);
+    expect(f.stats.coalesced).toBe(0);
+  });
+  it("未知のパーツは鳴らさない", () => {
+    const f = createHitFilter();
+    expect(f.tap("nope")).toBeNull();
+    expect(f.stats.total).toBe(0);
+  });
+});
+
 describe("Rust 側の変換表（src-tauri/src/keymap.rs）との整合", () => {
   it("ZONES の全キーを Rust 側が出力できる（rdev に無い ContextMenu を除く）", async () => {
     const { readFileSync } = await import("node:fs");

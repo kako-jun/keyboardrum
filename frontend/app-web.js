@@ -32,14 +32,30 @@
     document.getElementById("ticker").textContent = ticker;
   }
 
+  // キー経路とタップ経路で共通の「鳴らす」処理（発音・光る・カウント）
+  function hit(piece) {
+    KRAudio.play(piece);
+    flash(piece);
+    document.getElementById("count").textContent = filter.stats.total;
+  }
+
   KRInput.start(({ code, down }) => {
     if (!down) { filter.release(code); return; }
     hint.classList.add("off");
     const piece = filter.press(code);
-    if (!piece) return;
-    KRAudio.play(piece);
-    flash(piece);
-    document.getElementById("count").textContent = filter.stats.total;
+    if (piece) hit(piece);
   });
-  hint.addEventListener("click", () => { KRAudio.unlock(); hint.classList.add("off"); });
+
+  // タッチ/マウス/ペン共通。pointerdown は指ごとに発火するので複数指の同時タップは全部鳴る。
+  // タップは filter.tap（合流・オートリピートの対象外）を通す。
+  for (const piece in cells) {
+    cells[piece].addEventListener("pointerdown", e => {
+      e.preventDefault();
+      KRAudio.unlock();
+      if (filter.tap(piece)) hit(piece);
+    });
+  }
+  const dismiss = () => { KRAudio.unlock(); hint.classList.add("off"); };
+  hint.addEventListener("pointerdown", dismiss); // 最初のタップ内で unlock（iOS のジェスチャ要件）
+  hint.addEventListener("click", dismiss);
 })();

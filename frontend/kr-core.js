@@ -56,6 +56,14 @@
         stats.hits[piece] = (stats.hits[piece] || 0) + 1;
         return piece;
       },
+      /** タップ（pointerdown）用。パーツ名を直接受け、オートリピート判定も同一パーツの合流窓も通さない
+       *  （指ごとに独立した 1 打。押し続けの再発火が無く、同時の指を間引かない）。stats だけ更新して piece を返す。 */
+      tap(piece) {
+        if (!ZONES[piece]) return null;
+        stats.total++;
+        stats.hits[piece] = (stats.hits[piece] || 0) + 1;
+        return piece;
+      },
       release(code) { pressed.delete(code); },
       reset() { pressed.clear(); },
     };
