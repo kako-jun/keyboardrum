@@ -9,9 +9,10 @@
 <body>
   <main class="panel">
     <header>
-      <h1 class="title"><b>keyboardrum</b> <span>設定</span></h1>
-      <div class="header-side">
-        <a class="nav-back" data-web-nav href="index.html" hidden>← トップ</a>
+      <h1 class="title"><b>keyboardrum</b> <span data-locale-key="settings">設定</span></h1>
+      <div class="header-controls">
+        <a class="nav-back" data-web-nav data-locale-key="navBack" href="index.html" hidden>← トップ</a>
+        <select id="lang" data-locale-aria-label-key="languageLabel" aria-label="言語"></select>
         <span id="pill" class="pill" role="status"></span>
       </div>
     </header>
@@ -19,27 +20,27 @@
     <div class="body">
       <div id="notices" aria-live="polite"></div>
 
-      <div class="settings-tabs" role="tablist" aria-label="設定のグループ">
-        <button type="button" class="settings-tab" role="tab" id="tab-keyboard" data-tab-target="panel-keyboard" aria-controls="panel-keyboard" aria-selected="true">キーボード</button>
-        <button type="button" class="settings-tab" role="tab" id="tab-sound" data-tab-target="panel-sound" aria-controls="panel-sound" aria-selected="false" tabindex="-1">サウンド</button>
+      <div class="settings-tabs" role="tablist" data-locale-aria-label-key="tabsLabel" aria-label="設定のグループ">
+        <button type="button" class="settings-tab" role="tab" id="tab-keyboard" data-tab-target="panel-keyboard" aria-controls="panel-keyboard" aria-selected="true" data-locale-key="tabKeyboard">キーボード</button>
+        <button type="button" class="settings-tab" role="tab" id="tab-sound" data-tab-target="panel-sound" aria-controls="panel-sound" aria-selected="false" tabindex="-1" data-locale-key="tabSound">サウンド</button>
       </div>
 
       <section class="tab-panel" id="panel-keyboard" role="tabpanel" aria-labelledby="tab-keyboard">
-        <p class="note">どのキーがどの楽器に当たっているかの一覧です（割り当ての変更はまだできません）。キーを押す／クリックすると、その音が鳴ります。</p>
+        <p class="note" data-locale-key="keyboardNote">どのキーがどの楽器に当たっているかの一覧です（割り当ての変更はまだできません）。キーを押す／クリックすると、その音が鳴ります。</p>
         <div class="stage">
           <div id="kbd" class="kbd"></div>
         </div>
         <ul id="legend" class="legend"></ul>
-        <p class="note">キー配列は US 配列の物理キー位置が基準です。図に無いキー（テンキー・JIS 固有キー等）も鳴り、「クロススティック」になります。</p>
+        <p class="note" data-locale-key="layoutNote">キー配列は US 配列の物理キー位置が基準です。図に無いキー（テンキー・JIS 固有キー等）も鳴り、「クロススティック」になります。</p>
       </section>
 
       <section class="tab-panel" id="panel-sound" role="tabpanel" aria-labelledby="tab-sound" hidden>
         <div class="field row">
-          <label class="field-label" for="enabled">ドラムを鳴らす</label>
+          <label class="field-label" for="enabled" data-locale-key="enabledLabel">ドラムを鳴らす</label>
           <label class="switch"><input id="enabled" type="checkbox" checked /><span class="track"></span></label>
         </div>
         <div class="field">
-          <label class="field-label" for="volume">音量</label>
+          <label class="field-label" for="volume" data-locale-key="volumeLabel">音量</label>
           <div class="range-row">
             <input id="volume" type="range" min="0" max="100" value="100" />
             <span id="volume-value" class="range-value">100%</span>
@@ -47,11 +48,12 @@
         </div>
       </section>
 
-      <p class="note privacy">打鍵の内容（どの文字を打ったか）は保存も送信もしません。押されたキーの位置から音を鳴らすだけで、画面にも記録しません。</p>
+      <p class="note privacy" data-locale-key="privacyNote">打鍵の内容（どの文字を打ったか）は保存も送信もしません。押されたキーの位置から音を鳴らすだけで、画面にも記録しません。</p>
     </div>
   </main>
 
 <script src="kr-core.js"></script>
+<script src="kr-i18n.js"></script>
 <script src="kr-audio.js"></script>
 <script src="kr-input.js"></script>
 <script src="web-nav.js"></script>
