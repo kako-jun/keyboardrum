@@ -22,6 +22,7 @@
   const MESSAGES = {
     ja: {
       settings: "設定",
+      navBack: "← トップ",
       tabsLabel: "設定のグループ",
       tabKeyboard: "キーボード",
       tabSound: "サウンド",
@@ -65,6 +66,7 @@
     },
     en: {
       settings: "Settings",
+      navBack: "← Top",
       tabsLabel: "Settings groups",
       tabKeyboard: "Keyboard",
       tabSound: "Sound",
