@@ -1,4 +1,4 @@
-/* keyboardrum 設定窓の言語辞書（Web 版・設定窓で共通）。
+/* keyboardrum の言語辞書（設定窓が正本の利用先。トップページの Web 案内 webNote* もここから出す）。
  * 文言の単一の真実はここの MESSAGES。言語を増やすときは MESSAGES と LOCALE_NAMES に
  * 1 言語分を足すだけでよい（キー集合が全言語で一致することはテストで担保する）。
  * 楽器名は zones（パーツ名キー）。kr-core の ZONES.label は日本語の正本として残し、
@@ -32,7 +32,6 @@
       volumeLabel: "音量",
       languageLabel: "言語",
       privacyNote: "打鍵の内容（どの文字を打ったか）は保存も送信もしません。押されたキーの位置から音を鳴らすだけで、画面にも記録しません。",
-      pillBrowser: "ブラウザ（フォーカス時のみ）",
       pillPaused: "一時停止中",
       pillRunning: "動作中",
       pillPermission: "権限待ち",
@@ -40,8 +39,8 @@
       pillUnsupported: "動作不可",
       pillError: "エラー",
       pillStarting: "起動中",
-      noticeBrowserTitle: "ブラウザで開いています",
-      noticeBrowserBody: "このページにフォーカスがある間だけ鳴ります。他のアプリで打っても鳴らすには、デスクトップ版（常駐）を使ってください。",
+      webNoteTitle: "ブラウザで開いています",
+      webNoteBody: "このページにフォーカスがある間だけ鳴ります。他のアプリで打っても鳴らすには、デスクトップ版（常駐）を使ってください。",
       noticePermissionTitle: "権限が必要です（macOS）",
       noticePermissionBody: "システム設定 › プライバシーとセキュリティ › 「入力監視」（と「アクセシビリティ」）で keyboardrum を許可してください。許可すると自動で有効になります。反映されない時は、アプリを一度終了して起動し直してください。",
       noticeWaylandTitle: "Wayland セッションです",
@@ -76,7 +75,6 @@
       volumeLabel: "Volume",
       languageLabel: "Language",
       privacyNote: "What you type (which characters) is never saved or sent. Only the positions of pressed keys are used to play sounds, and nothing is recorded on screen.",
-      pillBrowser: "Browser (while focused)",
       pillPaused: "Paused",
       pillRunning: "Running",
       pillPermission: "Needs permission",
@@ -84,8 +82,8 @@
       pillUnsupported: "Not working",
       pillError: "Error",
       pillStarting: "Starting",
-      noticeBrowserTitle: "Opened in a browser",
-      noticeBrowserBody: "Sounds play only while this page is focused. To hear drums while you type in other apps, use the desktop (resident) version.",
+      webNoteTitle: "Opened in a browser",
+      webNoteBody: "Sounds play only while this page is focused. To hear drums while you type in other apps, use the desktop (resident) version.",
       noticePermissionTitle: "Permission required (macOS)",
       noticePermissionBody: "Allow keyboardrum in System Settings › Privacy & Security › “Input Monitoring” (and “Accessibility”). It takes effect automatically once allowed. If nothing changes, quit the app and launch it again.",
       noticeWaylandTitle: "Wayland session",

@@ -68,6 +68,12 @@
   }
   #ticker { flex: 1; height: 16px; overflow: hidden; white-space: nowrap; font-size: 15px; }
   #count { color: #e7e9ee; }
+  /* Web 版の制約の案内（フォーカス時のみ鳴る・常駐版への案内。Web でのみ web-nav.js が出す。
+     設定窓には出さず、ここで案内する。文言は kr-i18n.js の辞書が正本） */
+  .web-note {
+    border-top: 1px solid #23252e; padding: 8px 14px; font-size: 11px; line-height: 1.6; color: #7b8095;
+  }
+  .web-note strong { color: #9aa0b4; margin-right: 8px; }
   /* 公開サイト専用の控えめな訪問数とビルド日（Tauri では JS が hidden のまま残す） */
   [hidden] { display: none !important; }
   .footer-meta {
@@ -89,6 +95,8 @@
     <div class="kit" id="kit"></div>
   </main>
 
+  <div class="web-note" data-web-nav hidden><strong id="web-note-title">ブラウザで開いています</strong><span id="web-note-body">このページにフォーカスがある間だけ鳴ります。他のアプリで打っても鳴らすには、デスクトップ版（常駐）を使ってください。</span></div>
+
   <footer>
     <span>hits: <span id="count">0</span></span>
     <div id="ticker"></div>
@@ -102,6 +110,7 @@
   </div>
 
 <script src="kr-core.js"></script>
+<script src="kr-i18n.js"></script>
 <script src="kr-audio.js"></script>
 <script src="kr-input.js"></script>
 <script src="app-web.js"></script>

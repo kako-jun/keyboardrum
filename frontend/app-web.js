@@ -6,6 +6,16 @@
   const SYM = {}; for (const p in ZONES) SYM[p] = ZONES[p].sym;
   window.__kr = filter.stats; // 既存のデバッグ用フック（total / hits / coalesced）
 
+  // Web 版の制約の案内（フォーカス時のみ鳴る・常駐版への案内）はトップページで出す（設定窓には出さない）。
+  // 文言は設定窓と共通の辞書（kr-i18n.js）が正本で、保存済みの言語選択（kr.lang）・自動認識に追随する。
+  // 要素は data-web-nav で Web のときだけ web-nav.js が hidden を外す（文言の流し込みは表示と無関係に行う）。
+  const noteMsg = KRI18n.messagesFor(KRI18n.resolveLocale({
+    saved: localStorage.getItem(KRI18n.LANG_KEY),
+    languages: navigator.languages && navigator.languages.length ? [...navigator.languages] : [navigator.language],
+  }));
+  document.getElementById("web-note-title").textContent = noteMsg.webNoteTitle;
+  document.getElementById("web-note-body").textContent = noteMsg.webNoteBody;
+
   const cells = {};
   const kit = document.getElementById("kit");
   const hint = document.getElementById("hint");

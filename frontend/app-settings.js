@@ -167,8 +167,10 @@
     const pill = $("pill");
     let pillText = "", pillCls = "";
     if (!T) {
-      box.appendChild(notice("info", t("noticeBrowserTitle"), t("noticeBrowserBody")));
-      pillText = t("pillBrowser"); pillCls = "off";
+      // Web 版：ブラウザ版の制約（フォーカス時のみ鳴る等）の説明は設定窓に出さない
+      // （トップページで案内する）。案内ボックスは空のまま、ピルはローカル版と同じ
+      // 運用状態（オンオフ連動の 動作中／一時停止中）だけを出す。
+      pillText = status.paused ? t("pillPaused") : t("pillRunning"); pillCls = status.paused ? "off" : "ok";
     } else {
       const h = status.hook;
       if (h.kind === "needs_permission") {
