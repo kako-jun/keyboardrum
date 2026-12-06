@@ -32,6 +32,8 @@ body {
 }
 header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
 .header-controls { display: flex; align-items: center; gap: 12px; }
+.lang-field { display: flex; align-items: center; gap: 6px; }
+.lang-label { font-size: 0.85rem; color: var(--text-2); cursor: pointer; white-space: nowrap; }
 #lang {
   font: inherit; font-size: 0.85rem; color: var(--text);
   padding: 4px 8px; border-radius: 8px; cursor: pointer;
