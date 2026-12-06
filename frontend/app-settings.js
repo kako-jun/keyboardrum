@@ -61,10 +61,16 @@
 
   // ---------- 発音（プレビュー） ----------
   const filter = createHitFilter();
+  // Web 版の発音はオンオフと連動させる：一時停止中は鳴らさない（正本は localStorage の
+  // kr.paused。スイッチの変更ハンドラが即保存するので、ゲートは常に実状態と一致する）。
+  const webPlay = piece => KRState.playUnlessPaused(localStorage, p => KRAudio.play(p), piece);
   // クリック＝そのキーの音をプレビュー（設定窓自身の音声。ユーザー操作内なので確実に鳴る）
   $("kbd").addEventListener("pointerdown", e => {
     const k = e.target.closest(".key"); if (!k) return;
-    KRAudio.unlock(); KRAudio.play(k.dataset.piece); flash(k.dataset.code);
+    KRAudio.unlock();
+    // Tauri のプレビューは従来どおり（実音は音声窓側で一時停止と連動）。Web 版はゲートを通す。
+    if (T) KRAudio.play(k.dataset.piece); else webPlay(k.dataset.piece);
+    flash(k.dataset.code);
   });
   KRInput.start(({ code, down }) => {
     if (!down) { filter.release(code); return; }
@@ -72,7 +78,7 @@
     // Tauri では音声窓が鳴らす（ここで鳴らすと二重）。Web 版ではこのページ自身が鳴らす。
     if (!KRInput.inTauri) {
       const piece = filter.press(code);
-      if (piece) KRAudio.play(piece);
+      if (piece) webPlay(piece);
     }
   });
 
@@ -154,7 +160,9 @@
   });
 
   // ---------- 状態・案内（暗黙にしない：問題がある間は常に表示） ----------
-  let status = { paused: false, hook: { kind: "starting" }, os: "" };
+  // Web 版の一時停止状態は localStorage（kr.paused）が正本で、開いた時点の保存値を初期値にする。
+  // Tauri 版は get_status が正本なので初期値は従来どおり false（直後に上書きされる）。
+  let status = { paused: T ? false : KRState.loadPaused(localStorage), hook: { kind: "starting" }, os: "" };
 
   function notice(cls, title, body) {
     const d = document.createElement("div"); d.className = "notice " + cls;
@@ -167,8 +175,10 @@
     const pill = $("pill");
     let pillText = "", pillCls = "";
     if (!T) {
-      box.appendChild(notice("info", t("noticeBrowserTitle"), t("noticeBrowserBody")));
-      pillText = t("pillBrowser"); pillCls = "off";
+      // Web 版：ブラウザ版の制約（フォーカス時のみ鳴る等）の説明は設定窓に出さない
+      // （トップページで案内する）。案内ボックスは空のまま、ピルはローカル版と同じ
+      // 運用状態（オンオフ連動の 動作中／一時停止中）だけを出す。
+      pillText = status.paused ? t("pillPaused") : t("pillRunning"); pillCls = status.paused ? "off" : "ok";
     } else {
       const h = status.hook;
       if (h.kind === "needs_permission") {
@@ -197,6 +207,7 @@
   $("enabled").addEventListener("change", e => {
     status.paused = !e.target.checked; render();
     if (T) T.core.invoke("set_paused", { paused: status.paused });
+    else KRState.savePaused(localStorage, status.paused); // Web 版はトップページと共有する正本へ保存
   });
 
   if (T) {

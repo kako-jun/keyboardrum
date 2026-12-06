@@ -99,6 +99,9 @@ describe("辞書の完全性（言語追加は辞書追加だけで済むこと�
     expect(MESSAGES.ja.keyboardNote).toContain("割り当ての変更はまだできません");
     expect(MESSAGES.ja.privacyNote).toContain("保存も送信もしません");
     expect(MESSAGES.ja.noticePermissionTitle).toBe("権限が必要です（macOS）");
+    expect(MESSAGES.ja.webNoteTitle).toBe("ブラウザで開いています");
+    expect(MESSAGES.ja.webNoteBody).toContain("フォーカスがある間だけ鳴ります");
+    expect(MESSAGES.ja.webNoteBody).toContain("デスクトップ版（常駐）");
     expect(MESSAGES.ja.pillRunning).toBe("動作中");
     expect(MESSAGES.ja.pillPaused).toBe("一時停止中");
     expect(MESSAGES.ja.pillUnsupported).toBe("動作不可");
@@ -159,10 +162,29 @@ describe("結線（settings.html / app-settings.js）", () => {
   });
 
   it("W6: 案内・ピルの日本語文言は app-settings.js に直書きされず辞書側にある", () => {
-    for (const s of ["権限が必要です（macOS）", "ブラウザで開いています", "キー入力の監視を開始しています"]) {
+    for (const s of ["権限が必要です（macOS）", "ブラウザで開いています", "このページにフォーカスがある間だけ鳴ります", "キー入力の監視を開始しています"]) {
       expect(js).not.toContain(s);
     }
     expect(js).toContain('t("noticePermissionTitle")');
     expect(js).toContain('t("pillRunning")');
+  });
+
+  it("W7: Web 版の説明は設定窓に出さない（案内なし・ピルは運用状態のみ・旧ブラウザ用キーは辞書にも無い）", () => {
+    // 設定窓は Web 説明のキー（旧 noticeBrowser / pillBrowser と移設先の webNote）を一切参照しない
+    expect(js).not.toContain("pillBrowser");
+    expect(js).not.toContain("noticeBrowser");
+    expect(js).not.toContain("webNote");
+    for (const locale of SUPPORTED_LOCALES) {
+      expect(MESSAGES[locale]).not.toHaveProperty("pillBrowser");
+      expect(MESSAGES[locale]).not.toHaveProperty("noticeBrowserTitle");
+      expect(MESSAGES[locale]).not.toHaveProperty("noticeBrowserBody");
+    }
+    // render() の Web 分岐は案内を出さず、ピルはローカル版と同じ pillPaused / pillRunning を出す
+    const start = js.indexOf("if (!T) {");
+    expect(start).toBeGreaterThan(-1);
+    const webBranch = js.slice(start, js.indexOf("} else {", start));
+    expect(webBranch).not.toContain("appendChild");
+    expect(webBranch).toContain('t("pillPaused")');
+    expect(webBranch).toContain('t("pillRunning")');
   });
 });

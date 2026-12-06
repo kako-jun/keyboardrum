@@ -5,6 +5,7 @@ const require = createRequire(import.meta.url);
 const NAV = require("../frontend/web-nav.js");
 const design = readFileSync(new URL("../DESIGN.md", import.meta.url), "utf8");
 const indexHtml = readFileSync(new URL("../frontend/index.html", import.meta.url), "utf8");
+const appWebJs = readFileSync(new URL("../frontend/app-web.js", import.meta.url), "utf8");
 const settingsHtml = readFileSync(new URL("../frontend/settings.html", import.meta.url), "utf8");
 const settingsCss = readFileSync(new URL("../frontend/settings.css", import.meta.url), "utf8");
 
@@ -87,9 +88,25 @@ describe("markup / docs", () => {
     // index.html 側と同じく [hidden] の display:none 規則がある（導線の hidden 始まりを担保）
     expect(settingsCss).toContain("[hidden] { display: none !important; }");
   });
+  it("index.html: Web 版の制約の案内（web-note）が data-web-nav で hidden 始まり、文言は辞書から流し込む", () => {
+    const m = indexHtml.match(/<div class="web-note"[^>]*>/);
+    expect(m).not.toBeNull();
+    expect(m[0]).toContain("data-web-nav");
+    expect(m[0]).toMatch(/\bhidden\b/);
+    expect(indexHtml).toContain('id="web-note-title"');
+    expect(indexHtml).toContain('id="web-note-body"');
+    // 辞書（kr-i18n.js）が app-web.js より前に読み込まれる
+    expect(indexHtml.indexOf('src="kr-i18n.js"')).toBeGreaterThan(-1);
+    expect(indexHtml.indexOf('src="kr-i18n.js"')).toBeLessThan(indexHtml.indexOf('src="app-web.js"'));
+    // app-web.js が辞書の webNote* を流し込む（トップページ側に文言を直書きで増やさない）
+    expect(appWebJs).toContain("KRI18n.resolveLocale(");
+    expect(appWebJs).toContain("webNoteTitle");
+    expect(appWebJs).toContain("webNoteBody");
+  });
   it("DESIGN.md: 2 ページ構成と往復導線・Web 専用（Tauri では出さない）が書いてある", () => {
     expect(design).toContain("トップページと設定画面の 2 ページで成り立つ");
     expect(design).toContain("往復の導線を常時見える位置に置く");
     expect(design).toContain("ローカル版（Tauri）では出さない");
+    expect(design).toContain("設定画面は設定だけにし");
   });
 });
