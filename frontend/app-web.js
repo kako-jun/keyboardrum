@@ -14,7 +14,21 @@
     languages: navigator.languages && navigator.languages.length ? [...navigator.languages] : [navigator.language],
   }));
   document.getElementById("web-note-title").textContent = noteMsg.webNoteTitle;
-  document.getElementById("web-note-body").textContent = noteMsg.webNoteBody;
+  // 本文中の「デスクトップ版（常駐）」は使い方（#get）へのリンクにする。リンク文言も辞書が正本。
+  const noteBody = document.getElementById("web-note-body");
+  const linkAt = noteMsg.webNoteBody.indexOf(noteMsg.webNoteLinkText);
+  if (linkAt >= 0) {
+    const link = document.createElement("a");
+    link.href = "#get";
+    link.textContent = noteMsg.webNoteLinkText;
+    noteBody.append(
+      noteMsg.webNoteBody.slice(0, linkAt),
+      link,
+      noteMsg.webNoteBody.slice(linkAt + noteMsg.webNoteLinkText.length)
+    );
+  } else {
+    noteBody.textContent = noteMsg.webNoteBody;
+  }
 
   const cells = {};
   const kit = document.getElementById("kit");
@@ -27,9 +41,8 @@
     el.className = "zone p-" + piece;
     el.style.setProperty("--c", z.color);
     if (FULL.has(piece)) el.style.gridColumn = "1 / span 2";
-    const keys = z.keys.map(k => k.replace("Key","").replace("Digit","").replace("Arrow","")).slice(0, 8).join(" ");
-    el.innerHTML = `<span class="name"><span class="sym">${z.sym}</span> ${z.label}</span>` +
-      `<span class="keys">${keys}</span>`;
+    // 割り当てキー一覧はトップに出さない（どのキーがどの楽器かは設定画面のキー図が担う）
+    el.innerHTML = `<span class="sym">${z.sym}</span><span class="name">${z.label}</span>`;
     kit.appendChild(el);
     cells[piece] = el;
   }
