@@ -41,7 +41,7 @@ keyboardrum と [clip-pop-medroa](https://github.com/kako-jun/clip-pop-medroa)�
 - **即反映**：部品を操作した瞬間に効く。「保存」「適用」ボタンは作らない。
 - 値は**ローカルに自動保存**する（keyboardrum は `localStorage` の `kr.*`）。
 - 画面に出す操作は、**画面に説明がある**ものだけ（隠しショートカットや暗黙の自動挙動を作らない）。
-- **言語**（keyboardrum は #25 で導入）：設定窓はヘッダのセレクトで言語を切り替えられる（日本語／英語）。セレクトには目に見えるラベル（辞書の `languageLabel`＝「言語／Language」）を付け、aria-label だけに頼らない。セレクトには目に見えるラベル（辞書の `languageLabel`＝「言語／Language」）を付け、aria-label だけに頼らない。既定は自動認識で、優先順位は「保存済みの選択（`localStorage` の `kr.lang`）→ OS／ブラウザの言語 → 英語」。文言の正本は `frontend/kr-i18n.js` の辞書で、言語の追加は辞書とセレクト表示名の追加だけで済む。静的文言は `data-locale-key` / `data-locale-aria-label-key` 属性経由で流し込む（medroa と同じ方式）。楽器名も辞書側（`zones`）で持ち、`KRCore.ZONES.label` は日本語の正本として Web 版メイン窓が使う。
+- **言語**（keyboardrum は #25 で導入）：設定窓はヘッダのセレクトで言語を切り替えられる（日本語／英語）。セレクトには目に見えるラベル（辞書の `languageLabel`＝「言語／Language」）を付け、aria-label だけに頼らない。既定は自動認識で、優先順位は「保存済みの選択（`localStorage` の `kr.lang`）→ OS／ブラウザの言語 → 英語」。文言の正本は `frontend/kr-i18n.js` の辞書で、言語の追加は辞書とセレクト表示名の追加だけで済む。静的文言は `data-locale-key` / `data-locale-aria-label-key` 属性経由で流し込む（medroa と同じ方式）。楽器名も辞書側（`zones`）で持ち、`KRCore.ZONES.label` は日本語の正本として Web 版メイン窓が使う。
 
 ### 案内メッセージ
 - 問題・制約（権限不足・非対応環境・エラー）は、パネル上部の**案内ボックスに、解消するまで常に表示**する。閉じるボタンは付けない（Web 版の制約の説明は設定窓の案内には出さず、トップページで案内する。「公開サイトのページ構成と導線」参照）。
