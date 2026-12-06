@@ -43,8 +43,10 @@
   }
 
   // キー経路とタップ経路で共通の「鳴らす」処理（発音・光る・カウント）
+  // 発音だけは設定窓のオンオフと連動させる：一時停止中（localStorage の kr.paused）は鳴らさない。
+  // ゲートは打つたびに保存値を読むので、設定窓で切り替えた状態がそのまま効く。
   function hit(piece) {
-    KRAudio.play(piece);
+    KRState.playUnlessPaused(localStorage, p => KRAudio.play(p), piece);
     flash(piece);
     document.getElementById("count").textContent = filter.stats.total;
   }

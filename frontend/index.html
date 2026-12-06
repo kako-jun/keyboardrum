@@ -95,7 +95,8 @@
     <div class="kit" id="kit"></div>
   </main>
 
-  <div class="web-note" data-web-nav hidden><strong id="web-note-title">ブラウザで開いています</strong><span id="web-note-body">このページにフォーカスがある間だけ鳴ります。他のアプリで打っても鳴らすには、デスクトップ版（常駐）を使ってください。</span></div>
+  <!-- 文言の初期値は置かない（辞書 kr-i18n.js の webNote* が正本で、app-web.js が流し込んでから web-nav.js が hidden を外す） -->
+  <div class="web-note" data-web-nav hidden><strong id="web-note-title"></strong><span id="web-note-body"></span></div>
 
   <footer>
     <span>hits: <span id="count">0</span></span>
@@ -113,6 +114,7 @@
 <script src="kr-i18n.js"></script>
 <script src="kr-audio.js"></script>
 <script src="kr-input.js"></script>
+<script src="kr-state.js"></script>
 <script src="app-web.js"></script>
 <script src="web-nav.js"></script>
 <script src="footer-meta.js"></script>
