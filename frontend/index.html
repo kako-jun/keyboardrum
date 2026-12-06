@@ -19,10 +19,19 @@
   header {
     padding: 10px 14px; display: flex; align-items: baseline; gap: 10px;
     border-bottom: 1px solid #23252e;
+    /* 設定への導線を #hint の覆いより上に出し、開始前でも常時押せるようにする */
+    position: relative; z-index: 6;
   }
   header h1 { font-size: 15px; margin: 0; letter-spacing: 1px; }
   header h1 b { color: #ff8a3d; }
   header .sub { font-size: 11px; color: #7b8095; }
+  /* 公開サイト専用の設定への導線（Web でのみ web-nav.js が出す。Tauri では hidden のまま） */
+  .nav-settings {
+    margin-left: auto; flex: none; font-size: 12px; color: #7b8095; text-decoration: none;
+    border: 1px solid #2a2d38; border-radius: 8px; padding: 4px 12px; white-space: nowrap;
+  }
+  .nav-settings:hover { color: #e7e9ee; border-color: #ff8a3d; }
+  .nav-settings:focus-visible { outline: 2px solid #ff8a3d; outline-offset: 2px; }
   #hint {
     position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
     font-size: 14px; color: #9aa0b4; background: rgba(14,15,19,.86); cursor: pointer;
@@ -73,6 +82,7 @@
   <header>
     <h1><b>keyboardrum</b></h1>
     <span class="sub">実機準拠の配置（ハイハット=左 / ライド=右）・記号はドラム譜（● 打面 / × シンバル / ○ オープン / ⊗ クロススティック）</span>
+    <a class="nav-settings" data-web-nav href="settings.html" hidden>設定</a>
   </header>
 
   <main>
@@ -95,6 +105,7 @@
 <script src="kr-audio.js"></script>
 <script src="kr-input.js"></script>
 <script src="app-web.js"></script>
+<script src="web-nav.js"></script>
 <script src="footer-meta.js"></script>
 </body>
 </html>
