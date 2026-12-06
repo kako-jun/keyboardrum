@@ -1,11 +1,21 @@
-/* 設定窓。キーボード図・凡例（ZONES から生成＝二重管理しない）・音量・オンオフ・案内。
+/* 設定窓。キーボード図・凡例（ZONES から生成＝二重管理しない）・音量・オンオフ・案内・言語。
  * 割り当ての編集は第1段に含めない（表示のみ）。 */
 (() => {
   "use strict";
   const { ZONES, pieceFor, createHitFilter, LAYOUT_MAIN, LAYOUT_NAV } = KRCore;
   const T = window.__TAURI__;
   const VOLUME_KEY = "kr.volume";
+  const LANG_KEY = KRI18n.LANG_KEY;
   const $ = id => document.getElementById(id);
+
+  // ---------- 言語（辞書は kr-i18n.js が正本。優先順位: 保存済み → 自動認識 → フォールバック） ----------
+  let locale = KRI18n.resolveLocale({
+    saved: localStorage.getItem(LANG_KEY),
+    languages: navigator.languages && navigator.languages.length ? [...navigator.languages] : [navigator.language],
+  });
+  let msg = KRI18n.messagesFor(locale);
+  const t = key => msg[key] || key;
+  const zoneLabel = piece => (msg.zones && msg.zones[piece]) || ZONES[piece].label;
 
   // ---------- キーボード図 ----------
   const keyEls = {};   // code -> element
@@ -23,7 +33,7 @@
         const k = document.createElement("div");
         k.className = "key"; k.dataset.code = code; k.dataset.piece = piece;
         k.style.setProperty("--w", w); k.style.setProperty("--c", ZONES[piece].color);
-        k.textContent = label; k.title = `${label} → ${ZONES[piece].label}`;
+        k.textContent = label; k.title = `${label} → ${zoneLabel(piece)}`;
         r.appendChild(k); keyEls[code] = k;
       }
       block.appendChild(r);
@@ -37,7 +47,7 @@
     const z = ZONES[piece];
     const li = document.createElement("li"); li.style.setProperty("--c", z.color);
     li.innerHTML = '<span class="swatch"></span><span class="sym"></span><span class="lbl"></span>';
-    li.querySelector(".sym").textContent = z.sym; li.querySelector(".lbl").textContent = z.label;
+    li.querySelector(".sym").textContent = z.sym; li.querySelector(".lbl").textContent = zoneLabel(piece);
     $("legend").appendChild(li); legendEls[piece] = li;
   }
 
@@ -106,6 +116,43 @@
     if (T) T.event.emit("kr-volume", { volume: v });
   });
 
+  // ---------- 言語の適用と切替 ----------
+  // 静的文言は data-locale-key / data-locale-aria-label-key で辞書から流し込む（兄弟アプリ medroa と同じ方式）。
+  // 動的文言（案内・ピル・凡例・キーのツールチップ）は render() とここで現在の辞書から組み立てる。
+  function applyLocale() {
+    msg = KRI18n.messagesFor(locale);
+    document.documentElement.lang = locale;
+    document.title = `keyboardrum ${t("settings")}`;
+    document.querySelectorAll("[data-locale-key]").forEach(el => {
+      const key = el.getAttribute("data-locale-key");
+      if (key && msg[key]) el.textContent = msg[key];
+    });
+    document.querySelectorAll("[data-locale-aria-label-key]").forEach(el => {
+      const key = el.getAttribute("data-locale-aria-label-key");
+      if (key && msg[key]) el.setAttribute("aria-label", msg[key]);
+    });
+    for (const code in keyEls) {
+      const k = keyEls[code];
+      k.title = `${k.textContent} → ${zoneLabel(k.dataset.piece)}`;
+    }
+    for (const piece in legendEls) {
+      legendEls[piece].querySelector(".lbl").textContent = zoneLabel(piece);
+    }
+    $("lang").value = locale;
+    render();
+  }
+  const langSelect = $("lang");
+  for (const code of KRI18n.SUPPORTED_LOCALES) {
+    const opt = document.createElement("option");
+    opt.value = code; opt.textContent = KRI18n.LOCALE_NAMES[code] || code;
+    langSelect.appendChild(opt);
+  }
+  langSelect.addEventListener("change", e => {
+    locale = e.target.value;
+    localStorage.setItem(LANG_KEY, locale);
+    applyLocale();
+  });
+
   // ---------- 状態・案内（暗黙にしない：問題がある間は常に表示） ----------
   let status = { paused: false, hook: { kind: "starting" }, os: "" };
 
@@ -120,31 +167,27 @@
     const pill = $("pill");
     let pillText = "", pillCls = "";
     if (!T) {
-      box.appendChild(notice("info", "ブラウザで開いています",
-        "このページにフォーカスがある間だけ鳴ります。他のアプリで打っても鳴らすには、デスクトップ版（常駐）を使ってください。"));
-      pillText = "ブラウザ（フォーカス時のみ）"; pillCls = "off";
+      box.appendChild(notice("info", t("noticeBrowserTitle"), t("noticeBrowserBody")));
+      pillText = t("pillBrowser"); pillCls = "off";
     } else {
       const h = status.hook;
       if (h.kind === "needs_permission") {
-        box.appendChild(notice("", "権限が必要です（macOS）",
-          "システム設定 › プライバシーとセキュリティ › 「入力監視」（と「アクセシビリティ」）で keyboardrum を許可してください。許可すると自動で有効になります。反映されない時は、アプリを一度終了して起動し直してください。"));
-        pillText = "権限待ち"; pillCls = "warn";
+        box.appendChild(notice("", t("noticePermissionTitle"), t("noticePermissionBody")));
+        pillText = t("pillPermission"); pillCls = "warn";
       } else if (h.kind === "wayland_limited") {
-        box.appendChild(notice("", "Wayland セッションです",
-          "X11 経由（XWayland）で動くアプリでの打鍵しか拾えません。すべてのアプリで鳴らすには、ログイン時に X11 セッションを選んでください。"));
-        pillText = "一部のみ動作"; pillCls = "warn";
+        box.appendChild(notice("", t("noticeWaylandTitle"), t("noticeWaylandBody")));
+        pillText = t("pillPartial"); pillCls = "warn";
       } else if (h.kind === "unsupported") {
-        box.appendChild(notice("error", "キー入力を取得できません",
-          "X11 のディスプレイ（DISPLAY）が見つかりません。X11 セッションで起動してください（Wayland のみの環境では動きません）。"));
-        pillText = "動作不可"; pillCls = "warn";
+        box.appendChild(notice("error", t("noticeUnsupportedTitle"), t("noticeUnsupportedBody")));
+        pillText = t("pillUnsupported"); pillCls = "warn";
       } else if (h.kind === "error") {
-        box.appendChild(notice("error", "キーフックの開始に失敗しました", h.message || ""));
-        pillText = "エラー"; pillCls = "warn";
+        box.appendChild(notice("error", t("noticeErrorTitle"), h.message || ""));
+        pillText = t("pillError"); pillCls = "warn";
       } else if (h.kind === "starting") {
-        box.appendChild(notice("info", "起動中", "キー入力の監視を開始しています。"));
-        pillText = "起動中"; pillCls = "off";
+        box.appendChild(notice("info", t("noticeStartingTitle"), t("noticeStartingBody")));
+        pillText = t("pillStarting"); pillCls = "off";
       } else {
-        pillText = status.paused ? "一時停止中" : "動作中"; pillCls = status.paused ? "off" : "ok";
+        pillText = status.paused ? t("pillPaused") : t("pillRunning"); pillCls = status.paused ? "off" : "ok";
       }
     }
     pill.textContent = pillText; pill.className = "pill " + pillCls;
@@ -161,5 +204,5 @@
     T.event.listen("kr-hook", ev => { status.hook = ev.payload; render(); });
     T.event.listen("kr-state", ev => { status.paused = ev.payload.paused; render(); });
   }
-  render();
+  applyLocale();
 })();
