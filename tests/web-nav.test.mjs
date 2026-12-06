@@ -68,12 +68,24 @@ describe("markup / docs", () => {
     expect(settingsHtml.indexOf('href="index.html"')).toBeLessThan(settingsHtml.indexOf("</header>"));
     expect(settingsHtml).toContain('<script src="web-nav.js">');
   });
+  it("index.html: ヘッダの z-index が #hint の覆いより大きい（導線が開始前でも押せる）", () => {
+    const zIndex = (re) => {
+      const m = indexHtml.match(re);
+      expect(m).not.toBeNull();
+      const z = m[1].match(/z-index:\s*(\d+)/);
+      expect(z).not.toBeNull();
+      return Number(z[1]);
+    };
+    expect(zIndex(/\bheader\s*\{([^}]*)\}/)).toBeGreaterThan(zIndex(/#hint\s*\{([^}]*)\}/));
+  });
   it("settings.css: .nav-back がピルと同じ体裁（999px 角丸）で :focus-visible の輪郭がある", () => {
     const i = settingsCss.indexOf(".nav-back {");
     expect(i).toBeGreaterThanOrEqual(0);
     const block = settingsCss.slice(i, settingsCss.indexOf("}", i));
     expect(block).toContain("border-radius: 999px;");
     expect(settingsCss).toContain(".nav-back:focus-visible");
+    // index.html 側と同じく [hidden] の display:none 規則がある（導線の hidden 始まりを担保）
+    expect(settingsCss).toContain("[hidden] { display: none !important; }");
   });
   it("DESIGN.md: 2 ページ構成と往復導線・Web 専用（Tauri では出さない）が書いてある", () => {
     expect(design).toContain("トップページと設定画面の 2 ページで成り立つ");
