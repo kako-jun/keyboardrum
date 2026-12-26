@@ -99,6 +99,11 @@ PCで文字を打つたびに、入力のついでにドラムが鳴る常駐ア
 2. **同一パーツの合流**：同一パーツに当たるキーを2つ同時に押しても1回だけ鳴らす。
    - 実装（`KRCore.createHitFilter`）：`lastHit[piece]` に最終発音時刻を保持。同一パーツが `COALESCE_MS`(=14ms) 内に
      再来したら無視。異なるパーツは各自の時刻なので独立に同時発音できる。
+   - 純粋関数（#3）：キー→パーツの参照は `KRCore.routeKey(code) -> piece | null`（`KEYMAP` の厳密な参照。未マップは null）、
+     合流判定は `KRCore.shouldCoalesce(piece, now, lastHit, coalesceMs?) -> boolean`（同一パーツ ~14ms 窓。`coalesceMs` は任意で既定は `COALESCE_MS`）に切り出し、
+     `createHitFilter.press` は合流判定に `shouldCoalesce` を直接使い、`routeKey` は `pieceFor` 経由で使う。検証点4ケース（ポリフォニック／同一パーツ合流／オートリピート無視／未マップキーは routeKey が null）は
+     `tests/sound-logic.test.mjs` で固定し、CI の vitest で回す。なお「どの物理キーも鳴る」フォールバックは
+     `pieceFor`／フィルタ側の政策として従来どおり（未マップは `FALLBACK_PIECE`）で、`routeKey` には混ぜない。
 3. **オートリピート無視**：`keydown.repeat` を捨て、1物理押下＝1打。`keyup` で再武装。
 4. **タップ入力（Web 版トップ画面）**：各 `.zone` の `pointerdown` でそのパーツを直接鳴らす（`filter.tap(piece)`）。
    `pointerdown` は指ごとに発火するので複数指の同時タップは全部鳴る。合流窓は「2 キーが同時に同じ楽器へ当たる」ための
