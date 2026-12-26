@@ -29,9 +29,27 @@
   const KEYMAP = {};
   for (const piece in ZONES) for (const k of ZONES[piece].keys) KEYMAP[k] = piece;
 
+  /** 純粋関数: 物理キー名 → パーツ（KEYMAP の厳密な参照のみ）。
+   *  マップ済みならそのパーツ、未マップなら null（route としては無視する）。
+   *  「どの物理キーも鳴る」フォールバックは pieceFor 側の政策で、ここには混ぜない。 */
+  function routeKey(code) {
+    return KEYMAP[code] ?? null;
+  }
+
+  /** 純粋関数: 同一パーツの合流判定。
+   *  lastHit はパーツ名 → 最終発音時刻のマップ（createHitFilter が保持する形）。
+   *  そのパーツが coalesceMs（既定 COALESCE_MS = 14ms）窓の中に発音済みなら true。
+   *  未発音（lastHit に無い）なら false。異なるパーツは各自の時刻で判定するので干渉しない。 */
+  function shouldCoalesce(piece, now, lastHit, coalesceMs) {
+    const windowMs = coalesceMs ?? COALESCE_MS;
+    const last = lastHit ? lastHit[piece] : undefined;
+    if (last === undefined || last === null) return false;
+    return now - last < windowMs;
+  }
+
   /** 物理キー名 → パーツ。未マップは FALLBACK_PIECE（無音キーをゼロに）。 */
   function pieceFor(code) {
-    return KEYMAP[code] || FALLBACK_PIECE;
+    return routeKey(code) || FALLBACK_PIECE;
   }
 
   /** 発音フィルタ。1押下＝1打（オートリピート無視）＋同一パーツ合流。
@@ -50,7 +68,7 @@
         pressed.add(code);
         const piece = pieceFor(code);
         const t = now();
-        if (t - (lastHit[piece] ?? -1e9) < windowMs) { stats.coalesced++; return null; }
+        if (shouldCoalesce(piece, t, lastHit, windowMs)) { stats.coalesced++; return null; }
         lastHit[piece] = t;
         stats.total++;
         stats.hits[piece] = (stats.hits[piece] || 0) + 1;
@@ -89,5 +107,5 @@
     [["ArrowLeft","←",1],["ArrowDown","↓",1],["ArrowRight","→",1]],
   ];
 
-  return { ZONES, KEYMAP, FALLBACK_PIECE, COALESCE_MS, pieceFor, createHitFilter, LAYOUT_MAIN, LAYOUT_NAV };
+  return { ZONES, KEYMAP, FALLBACK_PIECE, COALESCE_MS, routeKey, shouldCoalesce, pieceFor, createHitFilter, LAYOUT_MAIN, LAYOUT_NAV };
 });
