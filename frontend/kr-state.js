@@ -48,6 +48,10 @@
   const BPM_MAX = 240;
 
   function normalizeBpmValue(bpm) {
+    // 空文字・空白のみの文字列と null は Number() で 0 になり下限へ倒れてしまうので、
+    // 数値化の前に「壊れた値」として既定値にする（KRCore.normalizeBpm と同じ規則）
+    if (bpm === null || bpm === undefined) return BPM_DEFAULT;
+    if (typeof bpm === "string" && bpm.trim() === "") return BPM_DEFAULT;
     const n = Number(bpm);
     if (!Number.isFinite(n)) return BPM_DEFAULT;
     return Math.min(BPM_MAX, Math.max(BPM_MIN, Math.round(n)));

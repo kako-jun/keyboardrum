@@ -64,8 +64,12 @@
   const GROOVE_DIVISION = 4; // 1拍を何等分するか（4 = 16分音符）
 
   /** 純粋関数: BPM の正規化。有限な数値は四捨五入して [MIN, MAX] に収め、
-   *  それ以外（NaN・非数・無限大）は既定値にする。 */
+   *  それ以外（NaN・非数・無限大）は既定値にする。
+   *  空文字・空白のみの文字列と null は Number() で 0 になり下限へ倒れてしまうので、
+   *  数値化の前に「壊れた値」として既定値にする（kr-state の normalizeBpmValue と同じ規則）。 */
   function normalizeBpm(bpm) {
+    if (bpm === null || bpm === undefined) return GROOVE_DEFAULT_BPM;
+    if (typeof bpm === "string" && bpm.trim() === "") return GROOVE_DEFAULT_BPM;
     const n = Number(bpm);
     if (!Number.isFinite(n)) return GROOVE_DEFAULT_BPM;
     return Math.min(GROOVE_MAX_BPM, Math.max(GROOVE_MIN_BPM, Math.round(n)));
