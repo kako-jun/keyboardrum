@@ -64,11 +64,23 @@
     document.getElementById("count").textContent = filter.stats.total;
   }
 
+  // グルーヴロック（#5）: オンなら発音・点滅・カウントごと 16 分グリッドへ遅らせる
+  // （音だけ遅らせると表示とずれるため、hit 全体を予約する）。
+  // グリッドの原点は epoch（anchor = 0, Date.now() の時刻系。DESIGN.md 参照）。
+  // オフ（生モード）・遅延 0 のときは従来どおり即時に鳴らす。
+  // 設定は打つたびに保存値を読むので、設定窓での切替がそのまま効く。
+  function playHit(piece) {
+    if (!KRState.loadGrooveEnabled(localStorage)) { hit(piece); return; }
+    const delay = KRCore.quantizeDelay(Date.now(), 0, KRState.loadBpm(localStorage));
+    if (delay <= 0) { hit(piece); return; }
+    setTimeout(() => hit(piece), delay);
+  }
+
   KRInput.start(({ code, down }) => {
     if (!down) { filter.release(code); return; }
     hint.classList.add("off");
     const piece = filter.press(code);
-    if (piece) hit(piece);
+    if (piece) playHit(piece);
   });
 
   // タッチ/マウス/ペン共通。pointerdown は指ごとに発火するので複数指の同時タップは全部鳴る。
@@ -77,7 +89,7 @@
     cells[piece].addEventListener("pointerdown", e => {
       e.preventDefault();
       KRAudio.unlock();
-      if (filter.tap(piece)) hit(piece);
+      if (filter.tap(piece)) playHit(piece);
     });
   }
   const dismiss = () => { KRAudio.unlock(); hint.classList.add("off"); };

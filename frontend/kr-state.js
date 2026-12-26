@@ -1,7 +1,10 @@
 /* Web 版のオンオフ（一時停止）状態の共有。正本は localStorage の "kr.paused"。
  * 設定窓（app-settings.js）が書き、トップページ（app-web.js）が読む。
  * 音量（kr.volume）・言語（kr.lang）と同じ「ページ間は localStorage で共有」の流儀。
- * Tauri 版は Rust 側の状態が正本なので、この共有は Web 版でのみ使う。 */
+ * Tauri 版は Rust 側の状態が正本なので、この共有は Web 版でのみ使う。
+ * グルーヴロック（#5）のオンオフ "kr.groove" と BPM "kr.bpm" も同じ流儀でここが正本。
+ * Tauri 版は一時停止と違い Rust 側に状態が無いため、設定窓が "kr-groove" イベントで
+ * 音声窓（app-audio.js）へ伝え、音声窓は起動時にこの保存値から初期化する（音量と同じ）。 */
 (function (root, factory) {
   const api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -36,5 +39,58 @@
     return true;
   }
 
-  return { PAUSED_KEY, loadPaused, savePaused, playUnlessPaused };
+  const GROOVE_KEY = "kr.groove";
+  const BPM_KEY = "kr.bpm";
+  // BPM の範囲・既定は KRCore（GROOVE_MIN_BPM 等）が正本。ここは kr-core を読まない
+  // ページ・テストからも単独で使えるよう、同じ値を複製する（変えるときは両方変える）。
+  const BPM_DEFAULT = 120;
+  const BPM_MIN = 40;
+  const BPM_MAX = 240;
+
+  function normalizeBpmValue(bpm) {
+    const n = Number(bpm);
+    if (!Number.isFinite(n)) return BPM_DEFAULT;
+    return Math.min(BPM_MAX, Math.max(BPM_MIN, Math.round(n)));
+  }
+
+  // 保存済みのグルーヴロック状態を読む（未保存・壊れた値は「オフ（生モード）」として扱う）
+  function loadGrooveEnabled(storage) {
+    try {
+      return storage.getItem(GROOVE_KEY) === "1";
+    } catch {
+      return false;
+    }
+  }
+
+  function saveGrooveEnabled(storage, enabled) {
+    try {
+      storage.setItem(GROOVE_KEY, enabled ? "1" : "0");
+    } catch {
+      /* 保存できなくても、そのページ内の発音制御は呼び出し側の状態で続く */
+    }
+  }
+
+  // 保存済みの BPM を読む（未保存・壊れた値は既定 120、範囲外は範囲内に収める）
+  function loadBpm(storage) {
+    try {
+      const raw = storage.getItem(BPM_KEY);
+      if (raw === null || raw === undefined) return BPM_DEFAULT;
+      return normalizeBpmValue(raw);
+    } catch {
+      return BPM_DEFAULT;
+    }
+  }
+
+  // BPM を正規化して保存し、正規化後の値を返す
+  function saveBpm(storage, bpm) {
+    const normalized = normalizeBpmValue(bpm);
+    try {
+      storage.setItem(BPM_KEY, String(normalized));
+    } catch {
+      /* 保存できなくても、正規化後の値は呼び出し側で使える */
+    }
+    return normalized;
+  }
+
+  return { PAUSED_KEY, loadPaused, savePaused, playUnlessPaused, GROOVE_KEY, BPM_KEY, loadGrooveEnabled, saveGrooveEnabled, loadBpm, saveBpm };
 });

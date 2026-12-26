@@ -11,10 +11,24 @@
   if (!Number.isNaN(saved)) KRAudio.setVolume(saved);
   event.listen("kr-volume", ev => KRAudio.setVolume(ev.payload.volume));
 
+  // グルーヴロック（#5）: 初期値は保存値（kr.groove / kr.bpm。KRState が正本）、
+  // 以後の変更は設定窓からの "kr-groove" イベントで受ける（音量と同じ経路）。
+  let grooveEnabled = KRState.loadGrooveEnabled(localStorage);
+  let grooveBpm = KRState.loadBpm(localStorage);
+  event.listen("kr-groove", ev => {
+    grooveEnabled = !!ev.payload.enabled;
+    grooveBpm = KRCore.normalizeBpm(ev.payload.bpm);
+  });
+
   KRAudio.unlock();
   KRInput.start(({ code, down }) => {
     if (!down) { filter.release(code); return; }
     const piece = filter.press(code);
-    if (piece) KRAudio.play(piece);
+    if (!piece) return;
+    if (!grooveEnabled) { KRAudio.play(piece); return; }
+    // グリッドの原点は epoch（anchor = 0, Date.now() の時刻系。DESIGN.md 参照）
+    const delay = KRCore.quantizeDelay(Date.now(), 0, grooveBpm);
+    if (delay <= 0) KRAudio.play(piece);
+    else setTimeout(() => KRAudio.play(piece), delay);
   });
 })();

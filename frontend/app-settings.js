@@ -122,6 +122,28 @@
     if (T) T.event.emit("kr-volume", { volume: v });
   });
 
+  // ---------- グルーヴロック（量子化, #5。即反映・保存） ----------
+  // 正本は localStorage の kr.groove / kr.bpm（KRState）。Web 版はトップページが
+  // 打つたびに保存値を読む。Tauri 版は音声窓が鳴らすので、音量と同じくイベントで伝える
+  // （音声窓は起動時に保存値から初期化する）。
+  const grooveEl = $("groove");
+  const bpmEl = $("bpm");
+  grooveEl.checked = KRState.loadGrooveEnabled(localStorage);
+  const initialBpm = KRState.loadBpm(localStorage);
+  bpmEl.value = initialBpm; $("bpm-value").textContent = initialBpm + " BPM";
+  function emitGroove() {
+    if (T) T.event.emit("kr-groove", { enabled: grooveEl.checked, bpm: Number(bpmEl.value) });
+  }
+  grooveEl.addEventListener("change", () => {
+    KRState.saveGrooveEnabled(localStorage, grooveEl.checked);
+    emitGroove();
+  });
+  bpmEl.addEventListener("input", () => {
+    const bpm = KRState.saveBpm(localStorage, bpmEl.value);
+    bpmEl.value = bpm; $("bpm-value").textContent = bpm + " BPM";
+    emitGroove();
+  });
+
   // ---------- 言語の適用と切替 ----------
   // 静的文言は data-locale-key / data-locale-aria-label-key で辞書から流し込む（兄弟アプリ medroa と同じ方式）。
   // 動的文言（案内・ピル・凡例・キーのツールチップ）は render() とここで現在の辞書から組み立てる。
