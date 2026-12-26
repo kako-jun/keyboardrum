@@ -53,6 +53,49 @@
     return routeKey(code) || FALLBACK_PIECE;
   }
 
+  // ---------- グルーヴロック（量子化, #5） ----------
+  // クロックと量子化境界の設計は DESIGN.md「グルーヴロック（量子化）」が正本。
+  // 要点: グリッドは anchor（原点）+ n × stepMs の点列。stepMs = 60000 / BPM / 4（16分音符）。
+  // 演奏経路は anchor = 0（UNIX epoch, Date.now() の時刻系）に固定する。ページ・窓ごとに
+  // 原点が違う performance.now() 系では位相が揃わないため使わない。
+  const GROOVE_DEFAULT_BPM = 120;
+  const GROOVE_MIN_BPM = 40;
+  const GROOVE_MAX_BPM = 240;
+  const GROOVE_DIVISION = 4; // 1拍を何等分するか（4 = 16分音符）
+
+  /** 純粋関数: BPM の正規化。有限な数値は四捨五入して [MIN, MAX] に収め、
+   *  それ以外（NaN・非数・無限大）は既定値にする。
+   *  空文字・空白のみの文字列と null は Number() で 0 になり下限へ倒れてしまうので、
+   *  数値化の前に「壊れた値」として既定値にする（kr-state の normalizeBpmValue と同じ規則）。 */
+  function normalizeBpm(bpm) {
+    if (bpm === null || bpm === undefined) return GROOVE_DEFAULT_BPM;
+    if (typeof bpm === "string" && bpm.trim() === "") return GROOVE_DEFAULT_BPM;
+    const n = Number(bpm);
+    if (!Number.isFinite(n)) return GROOVE_DEFAULT_BPM;
+    return Math.min(GROOVE_MAX_BPM, Math.max(GROOVE_MIN_BPM, Math.round(n)));
+  }
+
+  /** 純粋関数: 16分グリッドの間隔（ms）。 */
+  function grooveStepMs(bpm) {
+    return 60000 / normalizeBpm(bpm) / GROOVE_DIVISION;
+  }
+
+  /** 純粋関数: 時刻 time（ms）を最も近いグリッド点 anchor + n × stepMs に吸着させた時刻。
+   *  ちょうど中点のときは後ろ（未来）のグリッド点に寄せる（Math.round の半数切り上げ）。
+   *  anchor は既定 0（epoch）。 */
+  function quantizeTime(time, anchor, bpm) {
+    const origin = anchor ?? 0;
+    const step = grooveStepMs(bpm);
+    return origin + Math.round((time - origin) / step) * step;
+  }
+
+  /** 純粋関数: 時刻 time の打鍵をグリッドに乗せるために待つ遅延（ms）。
+   *  最も近いグリッド点が過去のときは過去には鳴らせないので 0（即時）。
+   *  したがって戻り値は常に 0 以上 stepMs / 2 以下。 */
+  function quantizeDelay(time, anchor, bpm) {
+    return Math.max(0, quantizeTime(time, anchor, bpm) - time);
+  }
+
   /** 発音フィルタ。1押下＝1打（オートリピート無視）＋同一パーツ合流。
    *  press(code) は鳴らすべきパーツ名、鳴らさないなら null。release(code) で再武装。
    *  now は注入可能（テスト用）。 */
@@ -108,5 +151,5 @@
     [["ArrowLeft","←",1],["ArrowDown","↓",1],["ArrowRight","→",1]],
   ];
 
-  return { ZONES, KEYMAP, FALLBACK_PIECE, COALESCE_MS, routeKey, shouldCoalesce, pieceFor, createHitFilter, LAYOUT_MAIN, LAYOUT_NAV };
+  return { ZONES, KEYMAP, FALLBACK_PIECE, COALESCE_MS, routeKey, shouldCoalesce, pieceFor, createHitFilter, LAYOUT_MAIN, LAYOUT_NAV, GROOVE_DEFAULT_BPM, GROOVE_MIN_BPM, GROOVE_MAX_BPM, GROOVE_DIVISION, normalizeBpm, grooveStepMs, quantizeTime, quantizeDelay };
 });
