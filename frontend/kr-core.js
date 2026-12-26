@@ -33,7 +33,8 @@
    *  マップ済みならそのパーツ、未マップなら null（route としては無視する）。
    *  「どの物理キーも鳴る」フォールバックは pieceFor 側の政策で、ここには混ぜない。 */
   function routeKey(code) {
-    return KEYMAP[code] ?? null;
+    // KEYMAP 自身のキーだけを引く（"constructor" 等の Object.prototype 継承キーを未マップとして扱う）
+    return Object.prototype.hasOwnProperty.call(KEYMAP, code) ? KEYMAP[code] : null;
   }
 
   /** 純粋関数: 同一パーツの合流判定。

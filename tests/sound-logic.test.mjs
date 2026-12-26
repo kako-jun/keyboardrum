@@ -35,6 +35,14 @@ describe("routeKey（純粋関数）", () => {
     expect(routeKey("Unknown")).toBeNull();
     expect(routeKey("")).toBeNull();
     expect(routeKey(undefined)).toBeNull();
+    expect(routeKey(null)).toBeNull();
+  });
+
+  it("Object.prototype の継承キーは未マップとして null を返す", () => {
+    for (const code of ["constructor", "toString", "hasOwnProperty", "valueOf", "__proto__"]) {
+      expect(routeKey(code)).toBeNull();
+      expect(pieceFor(code)).toBe(FALLBACK_PIECE);
+    }
   });
 
   it("pieceFor は routeKey の上にフォールバック政策を重ねたもの（既存の振る舞い）", () => {
@@ -47,6 +55,9 @@ describe("shouldCoalesce（純粋関数）", () => {
   it("未発音のパーツは合流しない", () => {
     expect(shouldCoalesce("snare", 100, {})).toBe(false);
     expect(shouldCoalesce("snare", 100, { kick: 99 })).toBe(false);
+    expect(shouldCoalesce("snare", 100, null)).toBe(false);
+    expect(shouldCoalesce("snare", 100, undefined)).toBe(false);
+    expect(shouldCoalesce("snare", 100, { snare: null })).toBe(false);
   });
 
   it("同一パーツが 14ms 窓の中なら合流し、窓ちょうど・窓の外では合流しない", () => {
@@ -116,11 +127,13 @@ describe("検証点4ケース（routeKey / shouldCoalesce / createHitFilter）",
     expect(f.press("KeyA")).toBe("snare");
   });
 
-  it("ケース4: 未マップキー → 無視（routeKey が null）", () => {
+  it("ケース4: 未マップキー → routeKey が null（route レベルで無視）", () => {
+    // このケースが固定するのは routeKey の契約（未マップ → null）まで。
+    // 「null を受けて無視する」消費者は現状なく、発音フィルタは pieceFor 経由で
+    // フォールバックする既存政策を取る（次の行がその範囲の境界）。
     expect(routeKey("Numpad5")).toBeNull();
     expect(routeKey("SomeUnmappedCode")).toBeNull();
-    // route が null のキーは、routeKey を使う側では発音対象にならない。
-    // なお createHitFilter.press は既存政策どおり pieceFor 経由で
+    // createHitFilter.press は既存政策どおり pieceFor 経由で
     // FALLBACK_PIECE として鳴る（kr-core.test.mjs で固定済み・本変更で変えない）。
   });
 });
