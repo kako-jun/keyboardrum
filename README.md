@@ -93,6 +93,6 @@ CI（`.github/workflows/ci.yml`）は ubuntu / macOS / Windows で `cargo check`
 - 音は**手続き合成（Web Audio）の仮ドラム**。ライセンス無縁で即発音するため。
   本命は**生ドラム（AVL Drumkits 等のアコースティック・サンプル）＋ラウンドロビン**に差し替え。
 - **Web 版はフォーカス専用**、**常駐版**（上記）はグローバルキーフックで全アプリで鳴る（第1段）。
-  Web 版・常駐版は同じ `frontend/` と同じ割り当て表（`kr-core.js` の `ZONES`）を使う。
+  Web 版・常駐版は同じ `frontend/` と同じ割り当て表（`kr-kit.js` の `ZONES`）を使う。
 
 詳細仕様は [DESIGN.md](./DESIGN.md)。

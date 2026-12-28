@@ -41,7 +41,7 @@ keyboardrum と [clip-pop-medroa](https://github.com/kako-jun/clip-pop-medroa)�
 - **即反映**：部品を操作した瞬間に効く。「保存」「適用」ボタンは作らない。
 - 値は**ローカルに自動保存**する（keyboardrum は `localStorage` の `kr.*`）。
 - 画面に出す操作は、**画面に説明がある**ものだけ（隠しショートカットや暗黙の自動挙動を作らない）。
-- **言語**（keyboardrum は #25 で導入）：設定窓はヘッダのセレクトで言語を切り替えられる（日本語／英語）。セレクトには目に見えるラベル（辞書の `languageLabel`＝「言語／Language」）を付け、aria-label だけに頼らない。既定は自動認識で、優先順位は「保存済みの選択（`localStorage` の `kr.lang`）→ OS／ブラウザの言語 → 英語」。文言の正本は `frontend/kr-i18n.js` の辞書で、言語の追加は辞書とセレクト表示名の追加だけで済む。静的文言は `data-locale-key` / `data-locale-aria-label-key` 属性経由で流し込む（medroa と同じ方式）。楽器名も辞書側（`zones`）で持ち、`KRCore.ZONES.label` は日本語の正本として Web 版メイン窓が使う。
+- **言語**（keyboardrum は #25 で導入）：設定窓はヘッダのセレクトで言語を切り替えられる（日本語／英語）。セレクトには目に見えるラベル（辞書の `languageLabel`＝「言語／Language」）を付け、aria-label だけに頼らない。既定は自動認識で、優先順位は「保存済みの選択（`localStorage` の `kr.lang`）→ OS／ブラウザの言語 → 英語」。文言の正本は `frontend/kr-i18n.js` の辞書で、言語の追加は辞書とセレクト表示名の追加だけで済む。静的文言は `data-locale-key` / `data-locale-aria-label-key` 属性経由で流し込む（medroa と同じ方式）。楽器名も辞書側（`zones`）で持ち、`KRKit.ZONES.label`（`KRCore` からも再公開）は日本語の正本として Web 版メイン窓が使う。
 
 ### 案内メッセージ
 - 問題・制約（権限不足・非対応環境・エラー）は、パネル上部の**案内ボックスに、解消するまで常に表示**する。閉じるボタンは付けない（Web 版の制約の説明は設定窓の案内には出さず、トップページで案内する。「公開サイトのページ構成と導線」参照）。
@@ -88,7 +88,7 @@ PCで文字を打つたびに、入力のついでにドラムが鳴る常駐ア
 ## 領域マッピング
 
 頻度の高いキー（ホーム段）ほど刻みの音（スネア／ハット）、稀なキー（数字・記号・Enter）ほど
-シンバル。普通に打つだけでドラムらしい疎密が出るのが狙い。割り当ては `frontend/kr-core.js`
+シンバル。普通に打つだけでドラムらしい疎密が出るのが狙い。割り当ては `frontend/kr-kit.js`
 の `ZONES` を単一の真実とする（Web 版・音声窓・設定窓のキー図／凡例すべてここから）。
 
 ## 発音ロジック（重要）
@@ -177,8 +177,10 @@ PCで文字を打つたびに、入力のついでにドラムが鳴る常駐ア
 - **トレイ**：設定を開く／一時停止・再開／終了。アイコンは `src-tauri/icons/`。macOS は Dock に出さない（Accessory）。
 - **一時停止**：Rust が押下を捨てる（離すイベントは通す＝押下状態が取り残されない）。設定窓のスイッチと連動。
 - **共有コード**（`frontend/`、DOM 非依存の部分は vitest で検証）：
-  `kr-core.js`（ZONES・発音フィルタ・キー図レイアウト）／`kr-audio.js`（合成ドラム）／`kr-input.js`（InputAdapter）。
-  Web 版・音声窓・設定窓が同じファイルを使う。**割り当ては `ZONES` だけ**（キー図・凡例はここから生成）。
+  `kr-kit.js`（キット定義＝ZONES・キー図レイアウト。定義は freeze 済み）／`kr-core.js`（kit を参照する発音フィルタ等の純粋関数。従来名は再公開）／
+  `kr-audio.js`（合成ドラム。VoiceProvider／OutputProvider の差し替え口を持つ）／`kr-input.js`（InputAdapter。keyboard／Tauri／tap）／
+  `kr-view.js`（トップ画面のキットパネル生成と表示更新）。`app-web.js` は結線だけ。
+  Web 版・音声窓・設定窓が同じファイルを使う。**割り当ては `kr-kit.js` の `ZONES` だけ**（キー図・凡例はここから生成）。
 - **JS ↔ Rust**：`withGlobalTauri` の `window.__TAURI__` を、`'__TAURI_INTERNALS__' in window` の時だけ使う
   （`@tauri-apps/api` を import しない＝Web 版に影響しない）。
 
