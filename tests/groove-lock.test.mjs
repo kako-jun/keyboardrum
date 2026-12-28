@@ -231,8 +231,8 @@ describe("結線（静的）", () => {
     expect(appWebJs).toContain("KRState.loadGrooveEnabled(localStorage)");
     expect(appWebJs).toContain("KRCore.quantizeDelay(Date.now(), 0, KRState.loadBpm(localStorage))");
     // キー経路とタップ経路の両方が playHit を通る
-    expect(appWebJs).toContain("if (piece) playHit(piece);");
-    expect(appWebJs).toContain("if (filter.tap(piece)) playHit(piece);");
+    expect(appWebJs).toContain("if (piece) playHit(piece, { code, key });");
+    expect(appWebJs).toContain("if (filter.tap(piece)) playHit(piece, { piece });");
   });
 
   it("音声窓: 保存値で初期化し kr-groove を受け、オンなら quantizeDelay 経由で鳴らす", () => {
@@ -261,7 +261,14 @@ function loadGroovePage(htmlFile, pageScript, storage, { tauri = false } = {}) {
   });
   const { window } = dom;
   Object.defineProperty(window, "localStorage", { value: storage, configurable: true });
-  const audio = { play: vi.fn(), unlock: vi.fn(), setVolume: vi.fn() };
+  const audio = {
+    play: vi.fn(), unlock: vi.fn(), setVolume: vi.fn(),
+    // 出力モード結線（#9）が使う面のスタブ（実物の検証は kr-speech 側のテストが担う）
+    drumOutput: () => ({ play: vi.fn() }),
+    setOutputProvider: vi.fn(),
+    getOutputProvider: vi.fn(() => null),
+    createCombinedOutput: providers => ({ play: (piece, hitInfo) => { for (const p of providers) p.play(piece, hitInfo); } }),
+  };
   // 実物 kr-input.js を読み込み、実物の tapAdapter を取り出す（start だけ観測用に差し替える）
   window.eval(readFrontend("kr-input.js"));
   const realTapAdapter = window.KRInput.tapAdapter;
@@ -286,7 +293,7 @@ function loadGroovePage(htmlFile, pageScript, storage, { tauri = false } = {}) {
   window.setTimeout = (cb, ms) => { timers.push({ cb, ms }); return timers.length; };
   const clock = { now: 0 };
   window.Date.now = () => clock.now;
-  for (const src of ["kr-kit.js", "kr-core.js", "kr-i18n.js", "kr-state.js", "kr-view.js"]) window.eval(readFrontend(src));
+  for (const src of ["kr-kit.js", "kr-core.js", "kr-i18n.js", "kr-state.js", "kr-speech.js", "kr-view.js"]) window.eval(readFrontend(src));
   window.eval(readFrontend(pageScript));
   return { window, document: window.document, audio, input, listeners, timers, clock };
 }
@@ -307,7 +314,7 @@ describe("結線（動的: トップページ app-web.js）", () => {
     expect(page.timers[0].ms).toBe(15);
     page.timers[0].cb();
     expect(page.audio.play).toHaveBeenCalledTimes(1);
-    expect(page.audio.play).toHaveBeenCalledWith("snare");
+    expect(page.audio.play).toHaveBeenCalledWith("snare", { code: "KeyA" });
     expect(page.document.getElementById("count").textContent).toBe("1");
   });
 
@@ -316,7 +323,7 @@ describe("結線（動的: トップページ app-web.js）", () => {
     page.clock.now = 1000110;
     pressKey(page, "KeyA");
     expect(page.audio.play).toHaveBeenCalledTimes(1);
-    expect(page.audio.play).toHaveBeenCalledWith("snare");
+    expect(page.audio.play).toHaveBeenCalledWith("snare", { code: "KeyA" });
     // hit の予約タイマーは無い（残るのは flash の 70ms だけ）
     expect(page.timers.every(t => t.ms === 70)).toBe(true);
   });
@@ -327,7 +334,7 @@ describe("結線（動的: トップページ app-web.js）", () => {
     page.clock.now = 1000125; // 125ms グリッド上ちょうど
     pressKey(page, "KeyA");
     expect(page.audio.play).toHaveBeenCalledTimes(1);
-    expect(page.audio.play).toHaveBeenCalledWith("snare");
+    expect(page.audio.play).toHaveBeenCalledWith("snare", { code: "KeyA" });
   });
 });
 
@@ -340,7 +347,7 @@ describe("結線（動的: 音声窓 app-audio.js）", () => {
     // 初期値（保存値 ON / BPM 120）: 125ms グリッドでは最も近い点が過去 → 遅延 0 で即時
     pressKey(page, "KeyA");
     expect(page.audio.play).toHaveBeenCalledTimes(1);
-    expect(page.audio.play).toHaveBeenCalledWith("snare");
+    expect(page.audio.play).toHaveBeenCalledWith("snare", { code: "KeyA" });
     expect(page.timers).toHaveLength(0);
 
     // BPM 60 へ切替: 250ms グリッドでは次の点 1000250 まで 100ms → 予約されてから鳴る。
@@ -352,14 +359,14 @@ describe("結線（動的: 音声窓 app-audio.js）", () => {
     expect(page.timers[0].ms).toBe(100);
     page.timers[0].cb();
     expect(page.audio.play).toHaveBeenCalledTimes(2);
-    expect(page.audio.play).toHaveBeenCalledWith("ride");
+    expect(page.audio.play).toHaveBeenCalledWith("ride", { code: "KeyH" });
 
     // OFF へ切替: 同じ時刻・同じ BPM でも即時に鳴る。
     // payload の enabled を取り違えると（例: true のまま）予約が残り、この検証で落ちる。
     page.listeners["kr-groove"]({ payload: { enabled: false, bpm: 60 } });
     pressKey(page, "KeyQ");
     expect(page.audio.play).toHaveBeenCalledTimes(3);
-    expect(page.audio.play).toHaveBeenCalledWith("hihat");
+    expect(page.audio.play).toHaveBeenCalledWith("hihat", { code: "KeyQ" });
     expect(page.timers).toHaveLength(1);
   });
 
@@ -378,6 +385,6 @@ describe("結線（動的: 音声窓 app-audio.js）", () => {
     expect(page.timers[0].ms).toBe(15);
     page.timers[0].cb();
     expect(page.audio.play).toHaveBeenCalledTimes(2);
-    expect(page.audio.play).toHaveBeenCalledWith("ride");
+    expect(page.audio.play).toHaveBeenCalledWith("ride", { code: "KeyH" });
   });
 });

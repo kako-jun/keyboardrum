@@ -4,7 +4,9 @@
  * Tauri 版は Rust 側の状態が正本なので、この共有は Web 版でのみ使う。
  * グルーヴロック（#5）のオンオフ "kr.groove" と BPM "kr.bpm" も同じ流儀でここが正本。
  * Tauri 版は一時停止と違い Rust 側に状態が無いため、設定窓が "kr-groove" イベントで
- * 音声窓（app-audio.js）へ伝え、音声窓は起動時にこの保存値から初期化する（音量と同じ）。 */
+ * 音声窓（app-audio.js）へ伝え、音声窓は起動時にこの保存値から初期化する（音量と同じ）。
+ * 出力モード（#9）"kr.output"（drum / speech / both）も同じ流儀で、Tauri 版は
+ * "kr-output" イベントで音声窓へ伝える。 */
 (function (root, factory) {
   const api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -96,5 +98,33 @@
     return normalized;
   }
 
-  return { PAUSED_KEY, loadPaused, savePaused, playUnlessPaused, GROOVE_KEY, BPM_KEY, loadGrooveEnabled, saveGrooveEnabled, loadBpm, saveBpm };
+  const OUTPUT_KEY = "kr.output";
+  const OUTPUT_MODES = ["drum", "speech", "both"];
+  const OUTPUT_DEFAULT = "drum";
+
+  function normalizeOutputMode(mode) {
+    return OUTPUT_MODES.includes(mode) ? mode : OUTPUT_DEFAULT;
+  }
+
+  // 保存済みの出力モードを読む（未保存・壊れた値は "drum" として扱う）
+  function loadOutputMode(storage) {
+    try {
+      return normalizeOutputMode(storage.getItem(OUTPUT_KEY));
+    } catch {
+      return OUTPUT_DEFAULT;
+    }
+  }
+
+  // 出力モードを正規化して保存し、正規化後の値を返す
+  function saveOutputMode(storage, mode) {
+    const normalized = normalizeOutputMode(mode);
+    try {
+      storage.setItem(OUTPUT_KEY, normalized);
+    } catch {
+      /* 保存できなくても、正規化後の値は呼び出し側で使える */
+    }
+    return normalized;
+  }
+
+  return { PAUSED_KEY, loadPaused, savePaused, playUnlessPaused, GROOVE_KEY, BPM_KEY, loadGrooveEnabled, saveGrooveEnabled, loadBpm, saveBpm, OUTPUT_KEY, loadOutputMode, saveOutputMode };
 });

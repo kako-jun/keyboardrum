@@ -68,7 +68,7 @@ describe("OutputProvider の差し替え", () => {
 
     KRAudio.play("kick");
     expect(output.play).toHaveBeenCalledTimes(1);
-    expect(output.play).toHaveBeenCalledWith("kick");
+    expect(output.play).toHaveBeenCalledWith("kick", undefined);
     expect(voice.play).not.toHaveBeenCalled();
   });
 
@@ -85,8 +85,8 @@ describe("OutputProvider の差し替え", () => {
     const b = { play: vi.fn() };
     KRAudio.setOutputProvider(KRAudio.createCombinedOutput([a, b]));
     KRAudio.play("crash");
-    expect(a.play).toHaveBeenCalledWith("crash");
-    expect(b.play).toHaveBeenCalledWith("crash");
+    expect(a.play).toHaveBeenCalledWith("crash", undefined);
+    expect(b.play).toHaveBeenCalledWith("crash", undefined);
   });
 });
 
@@ -179,9 +179,9 @@ describe("createCombinedOutput の例外分離", () => {
     const b = { play: vi.fn() };
     KRAudio.setOutputProvider(KRAudio.createCombinedOutput([a, bad, b]));
     expect(() => KRAudio.play("crash")).not.toThrow();
-    expect(a.play).toHaveBeenCalledWith("crash");
-    expect(bad.play).toHaveBeenCalledWith("crash");
-    expect(b.play).toHaveBeenCalledWith("crash");
+    expect(a.play).toHaveBeenCalledWith("crash", undefined);
+    expect(bad.play).toHaveBeenCalledWith("crash", undefined);
+    expect(b.play).toHaveBeenCalledWith("crash", undefined);
   });
 });
 
@@ -240,12 +240,52 @@ describe("variation の消費（nit: 音声確保の失敗で巡回だけ進め�
   });
 });
 
+describe("hitInfo の転送（#9: 読み上げ等の provider 用）", () => {
+  it("play(piece, hitInfo) の hitInfo が現在の OutputProvider へそのまま（同一参照で）届く", () => {
+    const output = { play: vi.fn() };
+    KRAudio.setOutputProvider(output);
+    const hitInfo = { code: "Digit1", key: "!", piece: "crash" };
+    KRAudio.play("crash", hitInfo);
+    expect(output.play).toHaveBeenCalledTimes(1);
+    expect(output.play).toHaveBeenCalledWith("crash", hitInfo);
+    expect(output.play.mock.calls[0][1]).toBe(hitInfo);
+  });
+
+  it("createCombinedOutput 経由でも各 provider に hitInfo がそのまま届く", () => {
+    const a = { play: vi.fn() };
+    const b = { play: vi.fn() };
+    const combined = KRAudio.createCombinedOutput([a, b]);
+    const hitInfo = { code: "KeyA", key: "A" };
+    combined.play("snare", hitInfo);
+    expect(a.play).toHaveBeenCalledWith("snare", hitInfo);
+    expect(a.play.mock.calls[0][1]).toBe(hitInfo);
+    expect(b.play).toHaveBeenCalledWith("snare", hitInfo);
+    expect(b.play.mock.calls[0][1]).toBe(hitInfo);
+  });
+
+  it("束ねを出力に差し替えた KRAudio.play でも各 provider に hitInfo が届く", () => {
+    const a = { play: vi.fn() };
+    const b = { play: vi.fn() };
+    KRAudio.setOutputProvider(KRAudio.createCombinedOutput([a, b]));
+    const hitInfo = { code: "Space", key: " " };
+    KRAudio.play("kick", hitInfo);
+    expect(a.play.mock.calls[0][1]).toBe(hitInfo);
+    expect(b.play.mock.calls[0][1]).toBe(hitInfo);
+  });
+
+  it("drumOutput() は内蔵 drum 出力そのものを返し、getOutputProvider の既定値と同一である", () => {
+    expect(typeof KRAudio.drumOutput().play).toBe("function");
+    expect(KRAudio.drumOutput()).toBe(KRAudio.drumOutput());
+    expect(KRAudio.drumOutput()).toBe(defaultOutputProvider);
+  });
+});
+
 describe("AudioContext の無い環境", () => {
   it("この環境には AudioContext が無く、それでも差し替えと委譲が動く", () => {
     expect(typeof globalThis.AudioContext).toBe("undefined");
     const output = { play: vi.fn() };
     KRAudio.setOutputProvider(output);
     expect(() => KRAudio.play("hihat")).not.toThrow();
-    expect(output.play).toHaveBeenCalledWith("hihat");
+    expect(output.play).toHaveBeenCalledWith("hihat", undefined);
   });
 });

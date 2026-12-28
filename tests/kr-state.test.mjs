@@ -72,6 +72,45 @@ describe("playUnlessPaused（発音ゲートの振る舞い）", () => {
   });
 });
 
+describe("loadOutputMode / saveOutputMode（出力モード #9）", () => {
+  it("OUTPUT_KEY は \"kr.output\"", () => {
+    expect(STATE.OUTPUT_KEY).toBe("kr.output");
+  });
+  it("未保存なら \"drum\"", () => {
+    expect(STATE.loadOutputMode(fakeStorage())).toBe("drum");
+  });
+  it("save → load の往復（drum / speech / both）", () => {
+    for (const mode of ["drum", "speech", "both"]) {
+      const s = fakeStorage();
+      expect(STATE.saveOutputMode(s, mode)).toBe(mode);
+      expect(s._map.get(STATE.OUTPUT_KEY)).toBe(mode);
+      expect(STATE.loadOutputMode(s)).toBe(mode);
+    }
+  });
+  it("保存済みの不正値は \"drum\" に倒れる", () => {
+    for (const bad of ["DRUM", "voice", "", "1", " drum", "both "]) {
+      expect(STATE.loadOutputMode(fakeStorage({ [STATE.OUTPUT_KEY]: bad }))).toBe("drum");
+    }
+  });
+  it("saveOutputMode は不正値を正規化して \"drum\" を保存し、その値を返す", () => {
+    const s = fakeStorage();
+    expect(STATE.saveOutputMode(s, "voice")).toBe("drum");
+    expect(s._map.get(STATE.OUTPUT_KEY)).toBe("drum");
+    expect(STATE.loadOutputMode(s)).toBe("drum");
+    expect(STATE.saveOutputMode(s, undefined)).toBe("drum");
+    expect(STATE.saveOutputMode(s, null)).toBe("drum");
+  });
+  it("ストレージが例外を投げても落ちない（読む側は \"drum\"、書く側は正規化値を返す）", () => {
+    const broken = {
+      getItem() { throw new Error("denied"); },
+      setItem() { throw new Error("denied"); },
+    };
+    expect(STATE.loadOutputMode(broken)).toBe("drum");
+    expect(STATE.saveOutputMode(broken, "speech")).toBe("speech");
+    expect(STATE.saveOutputMode(broken, "voice")).toBe("drum");
+  });
+});
+
 describe("結線（静的）", () => {
   it("トップページ: 発音はゲート経由のみで、KRAudio.play の直呼びが残っていない", () => {
     expect(appWebJs).toContain("KRState.playUnlessPaused(localStorage");
@@ -84,7 +123,7 @@ describe("結線（静的）", () => {
   });
   it("設定画面: Tauri 側の経路（set_paused 呼び出しとプレビューの直接発音）は従来どおり残っている", () => {
     expect(appSettingsJs).toContain('T.core.invoke("set_paused"');
-    expect(appSettingsJs).toContain("if (T) KRAudio.play(k.dataset.piece); else webPlay(k.dataset.piece);");
+    expect(appSettingsJs).toContain("if (T) KRAudio.play(k.dataset.piece, { code: k.dataset.code }); else webPlay(k.dataset.piece, { code: k.dataset.code });");
   });
   it("両ページとも kr-state.js を本体スクリプトより前に読み込む", () => {
     expect(indexHtml.indexOf('src="kr-state.js"')).toBeGreaterThan(-1);

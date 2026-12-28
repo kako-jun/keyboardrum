@@ -1,7 +1,8 @@
 /* InputAdapter（#2 の置き場）: Web / Tauri の差はここ 1 か所だけ。
  *   Web   = ページにフォーカスがある時の keydown / keyup
  *   Tauri = Rust のグローバルキーフックが emit する "kr-key"（{code, down}）
- * どちらも handler({ code, down }) に同じ形で渡す。発音の判断（オートリピート・合流）は
+ * どちらも handler({ code, down }) に同じ形で渡す。Web の keydown は生成文字（key）も
+ * 渡す（読み上げ #9 の上乗せ用。Tauri 経路は code のみ＝字名が背骨）。発音の判断（オートリピート・合流）は
  * KRCore.createHitFilter 側で行うので、ここは入力の取り込みだけ。 */
 (function (root) {
   "use strict";
@@ -20,7 +21,7 @@
       root.addEventListener("keydown", e => {
         if (e.repeat) return; // オートリピート無視（1押下=1打）
         if (PREVENT.has(e.code)) e.preventDefault(); // スクロール/ナビ抑止
-        handler({ code: e.code, down: true });
+        handler({ code: e.code, key: e.key, down: true });
       });
       root.addEventListener("keyup", e => handler({ code: e.code, down: false }));
       return Promise.resolve(() => {});

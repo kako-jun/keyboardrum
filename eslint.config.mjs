@@ -7,7 +7,7 @@ export default [
     files: ["frontend/**/*.js"],
     languageOptions: {
       sourceType: "script",
-      globals: { ...globals.browser, ...globals.commonjs, KRKit: "readonly", KRCore: "readonly", KRAudio: "readonly", KRInput: "readonly", KRI18n: "readonly", KRState: "readonly", KRView: "readonly" },
+      globals: { ...globals.browser, ...globals.commonjs, KRKit: "readonly", KRCore: "readonly", KRAudio: "readonly", KRInput: "readonly", KRI18n: "readonly", KRState: "readonly", KRView: "readonly", KRSpeech: "readonly" },
     },
   },
   {

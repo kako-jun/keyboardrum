@@ -90,7 +90,7 @@
   // （内蔵 synth なら AudioContext の生成失敗がここに当たる）巡回位置を巻き戻すことで、
   // 従来の「audio() の確保が済んでから variation を進める」順序と観測上同じにする
   // （引数評価の時点で variation() を呼ぶため、失敗時に進んだままにしない）。
-  const drumOutput = {
+  const drumOutputProvider = {
     play(piece) {
       const prevIndex = rrIndex[piece];
       try {
@@ -102,9 +102,9 @@
       }
     },
   };
-  let outputProvider = drumOutput;
+  let outputProvider = drumOutputProvider;
 
-  /** 複数の OutputProvider を束ねる（both 用）。各 provider の play(piece) を順に呼ぶ。
+  /** 複数の OutputProvider を束ねる（both 用）。各 provider の play(piece, hitInfo) を順に呼ぶ。
    *  provider 単位で例外を分離する: 1 つが throw しても残りを順に呼び、
    *  その例外で束ね全体は止めない（片方の故障でもう片方まで無音にしない）。
    *  生成時に各要素を assertProvider で検証する（setVoiceProvider 等と方針を揃える）:
@@ -124,9 +124,9 @@
     for (const p of providers) assertProvider(p, "OutputProvider");
     const snapshot = [...providers];
     return {
-      play(piece) {
+      play(piece, hitInfo) {
         for (const p of snapshot) {
-          try { p.play(piece); } catch { /* この provider だけ失敗。残りは鳴らす */ }
+          try { p.play(piece, hitInfo); } catch { /* この provider だけ失敗。残りは鳴らす */ }
         }
       },
     };
@@ -145,10 +145,14 @@
   return Object.freeze({
     /** ユーザー操作内で呼ぶと確実に鳴る状態にする */
     unlock() { try { audio(); } catch { /* 音が使えなくても入力処理は止めない */ } },
-    play(piece) {
-      try { outputProvider.play(piece); }
+    /** hitInfo（{code, key, piece}。読み上げ等の provider 用）は現在の OutputProvider へ
+     *  そのまま渡す。内蔵 drum 出力は無視する。第2引数なしの既存呼び出しは従来どおり。 */
+    play(piece, hitInfo) {
+      try { outputProvider.play(piece, hitInfo); }
       catch { /* 音声が使えなくても入力処理は止めない */ }
     },
+    /** 内蔵の drum 出力（OutputProvider）そのもの。both 合成などを外から組むために公開する。 */
+    drumOutput() { return drumOutputProvider; },
     /** 0..1。マスターゲインに反映（まだ ctx が無ければ作成時に反映） */
     setVolume(v) {
       volume = Math.min(1, Math.max(0, Number(v)));
@@ -158,7 +162,7 @@
      *  play を持たない値は TypeError で弾き、現在の provider は変更しない。 */
     setVoiceProvider(p) { assertProvider(p, "VoiceProvider"); voiceProvider = p; },
     getVoiceProvider() { return voiceProvider; },
-    /** OutputProvider（play(piece)）の差し替え口。既定は drum 出力。
+    /** OutputProvider（play(piece, hitInfo)）の差し替え口。既定は drum 出力。
      *  play を持たない値は TypeError で弾き、現在の provider は変更しない。 */
     setOutputProvider(p) { assertProvider(p, "OutputProvider"); outputProvider = p; },
     getOutputProvider() { return outputProvider; },
