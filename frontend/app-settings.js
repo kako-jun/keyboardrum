@@ -63,22 +63,23 @@
   const filter = createHitFilter();
   // Web 版の発音はオンオフと連動させる：一時停止中は鳴らさない（正本は localStorage の
   // kr.paused。スイッチの変更ハンドラが即保存するので、ゲートは常に実状態と一致する）。
-  const webPlay = piece => KRState.playUnlessPaused(localStorage, p => KRAudio.play(p), piece);
+  const webPlay = (piece, hitInfo) => KRState.playUnlessPaused(localStorage, p => KRAudio.play(p, hitInfo), piece);
   // クリック＝そのキーの音をプレビュー（設定窓自身の音声。ユーザー操作内なので確実に鳴る）
   $("kbd").addEventListener("pointerdown", e => {
     const k = e.target.closest(".key"); if (!k) return;
     KRAudio.unlock();
     // Tauri のプレビューは従来どおり（実音は音声窓側で一時停止と連動）。Web 版はゲートを通す。
-    if (T) KRAudio.play(k.dataset.piece); else webPlay(k.dataset.piece);
+    // プレビューも現在の出力モードに従う（読み上げなら字名が読まれる）。
+    if (T) KRAudio.play(k.dataset.piece, { code: k.dataset.code }); else webPlay(k.dataset.piece, { code: k.dataset.code });
     flash(k.dataset.code);
   });
-  KRInput.start(({ code, down }) => {
+  KRInput.start(({ code, key, down }) => {
     if (!down) { filter.release(code); return; }
     flash(code); // 実キー（Tauri ではグローバル）の打鍵を図に光らせる
     // Tauri では音声窓が鳴らす（ここで鳴らすと二重）。Web 版ではこのページ自身が鳴らす。
     if (!KRInput.inTauri) {
       const piece = filter.press(code);
-      if (piece) webPlay(piece);
+      if (piece) webPlay(piece, { code, key });
     }
   });
 
@@ -144,6 +145,40 @@
     emitGroove();
   });
 
+  // ---------- 出力モード（drum / speech / both, #9。即反映・保存） ----------
+  // 正本は localStorage の kr.output（KRState）。自窓のプレビューにも即反映し、
+  // Tauri 版は音声窓が鳴らすので、グルーヴと同じくイベントで伝える
+  // （音声窓は起動時に保存値から初期化する）。Web 版はトップページが打つたびに保存値を読む。
+  const outputEl = $("output");
+  // 選択肢は言語セレクトと同じく JS が辞書から生成する（HTML に静的に埋め込まない）。
+  // 言語が切り替わったら applyLocale から作り直す。
+  const OUTPUT_OPTIONS = [
+    { value: "drum", labelKey: "outputDrum" },
+    { value: "speech", labelKey: "outputSpeech" },
+    { value: "both", labelKey: "outputBoth" },
+  ];
+  function buildOutputOptions() {
+    const current = outputEl.value || KRState.loadOutputMode(localStorage);
+    outputEl.textContent = "";
+    for (const { value, labelKey } of OUTPUT_OPTIONS) {
+      const opt = document.createElement("option");
+      opt.value = value;
+      opt.textContent = t(labelKey);
+      outputEl.appendChild(opt);
+    }
+    outputEl.value = current;
+  }
+  function applyOwnOutput(mode) {
+    KRAudio.setOutputProvider(KRSpeech.outputForMode(mode, KRAudio.drumOutput(), KRAudio.createCombinedOutput));
+  }
+  applyOwnOutput(KRState.loadOutputMode(localStorage));
+  outputEl.addEventListener("change", () => {
+    const mode = KRState.saveOutputMode(localStorage, outputEl.value);
+    outputEl.value = mode;
+    applyOwnOutput(mode);
+    if (T) T.event.emit("kr-output", { mode });
+  });
+
   // ---------- 言語の適用と切替 ----------
   // 静的文言は data-locale-key / data-locale-aria-label-key で辞書から流し込む（兄弟アプリ medroa と同じ方式）。
   // 動的文言（案内・ピル・凡例・キーのツールチップ）は render() とここで現在の辞書から組み立てる。
@@ -167,6 +202,7 @@
       legendEls[piece].querySelector(".lbl").textContent = zoneLabel(piece);
     }
     $("lang").value = locale;
+    buildOutputOptions();
     render();
   }
   const langSelect = $("lang");

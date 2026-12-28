@@ -61,6 +61,10 @@
           </div>
         </div>
         <p class="note" data-locale-key="grooveNote">オンにすると、打鍵が BPM の16分音符のグリッドに吸着して鳴ります。オフでは打った瞬間に鳴ります（生モード）。設定画面のプレビューは常に打った瞬間に鳴ります。</p>
+        <div class="field">
+          <label class="field-label" for="output" data-locale-key="outputLabel">出力モード</label>
+          <select id="output"></select>
+        </div>
       </section>
 
       <p class="note privacy" data-locale-key="privacyNote">打鍵の内容（どの文字を打ったか）は保存も送信もしません。押されたキーの位置から音を鳴らすだけで、画面にも記録しません。</p>
@@ -71,6 +75,7 @@
 <script src="kr-core.js"></script>
 <script src="kr-i18n.js"></script>
 <script src="kr-audio.js"></script>
+<script src="kr-speech.js"></script>
 <script src="kr-input.js"></script>
 <script src="kr-state.js"></script>
 <script src="web-nav.js"></script>

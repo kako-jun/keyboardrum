@@ -37,11 +37,25 @@
     countEl: document.getElementById("count"),
   });
 
+  // 出力モード（#9。drum / speech / both）: 保存値（kr.output）が変わっていたら
+  // KRAudio へ適用し直す。グルーヴと同じく打つたびに保存値を確認するので、
+  // 設定窓での切替がそのまま効く。
+  let appliedOutputMode = null;
+  function syncOutputMode() {
+    const mode = KRState.loadOutputMode(localStorage);
+    if (mode === appliedOutputMode) return;
+    appliedOutputMode = mode;
+    KRAudio.setOutputProvider(KRSpeech.outputForMode(mode, KRAudio.drumOutput(), KRAudio.createCombinedOutput));
+  }
+  syncOutputMode();
+
   // キー経路とタップ経路で共通の「鳴らす」処理（発音・光る・カウント）
-  // 発音だけは設定窓のオンオフと連動させる：一時停止中（localStorage の kr.paused）は鳴らさない。
-  // ゲートは打つたびに保存値を読むので、設定窓で切り替えた状態がそのまま効く。
-  function hit(piece) {
-    KRState.playUnlessPaused(localStorage, p => KRAudio.play(p), piece);
+  // 発音だけは設定窓のオンオフと連動させる：一時停止中（localStorage の kr.paused）は鳴らさない
+  // （読み上げも鳴らさない）。ゲートは打つたびに保存値を読むので、設定窓で切り替えた状態がそのまま効く。
+  // hitInfo は読み上げ用（キー経路は {code, key}、タップ経路は {piece}）。
+  function hit(piece, hitInfo) {
+    syncOutputMode();
+    KRState.playUnlessPaused(localStorage, p => KRAudio.play(p, hitInfo), piece);
     view.flash(piece);
     view.setCount(filter.stats.total);
   }
@@ -51,18 +65,18 @@
   // グリッドの原点は epoch（anchor = 0, Date.now() の時刻系。DESIGN.md 参照）。
   // オフ（生モード）・遅延 0 のときは従来どおり即時に鳴らす。
   // 設定は打つたびに保存値を読むので、設定窓での切替がそのまま効く。
-  function playHit(piece) {
-    if (!KRState.loadGrooveEnabled(localStorage)) { hit(piece); return; }
+  function playHit(piece, hitInfo) {
+    if (!KRState.loadGrooveEnabled(localStorage)) { hit(piece, hitInfo); return; }
     const delay = KRCore.quantizeDelay(Date.now(), 0, KRState.loadBpm(localStorage));
-    if (delay <= 0) { hit(piece); return; }
-    setTimeout(() => hit(piece), delay);
+    if (delay <= 0) { hit(piece, hitInfo); return; }
+    setTimeout(() => hit(piece, hitInfo), delay);
   }
 
-  KRInput.start(({ code, down }) => {
+  KRInput.start(({ code, key, down }) => {
     if (!down) { filter.release(code); return; }
     hint.classList.add("off");
     const piece = filter.press(code);
-    if (piece) playHit(piece);
+    if (piece) playHit(piece, { code, key });
   });
 
   // タッチ/マウス/ペン共通。pointerdown は指ごとに発火するので複数指の同時タップは全部鳴る。
@@ -71,7 +85,7 @@
     Object.entries(view.cells).map(([piece, el]) => ({ piece, el })),
     ({ piece }) => {
       KRAudio.unlock();
-      if (filter.tap(piece)) playHit(piece);
+      if (filter.tap(piece)) playHit(piece, { piece });
     }
   );
   const dismiss = () => { KRAudio.unlock(); hint.classList.add("off"); };
