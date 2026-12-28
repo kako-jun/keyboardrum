@@ -1,7 +1,8 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
-const { KRInput } = require("../frontend/kr-input.js");
+const inputModule = require("../frontend/kr-input.js");
+const { KRInput } = inputModule;
 
 // kr-input（#2 フェーズ1）: tapAdapter の契約を固定する。
 // 実要素ではなく addEventListener / removeEventListener を持つスタブで検証する。
@@ -37,6 +38,35 @@ describe("KRInput の freeze", () => {
     expect(KRInput.start).toBe(start);
     expect(KRInput.tapAdapter).toBe(tapAdapter);
     expect(KRInput.inTauri).toBe(inTauri);
+  });
+});
+
+describe("KRInput.start（Web keydown の key 転送 #9）", () => {
+  // Web 経路は root（= モジュール公開オブジェクト）へ addEventListener するので、
+  // そこへスタブを差して dispatch を再現する。テスト後は必ず剥がす。
+  const listeners = new Map();
+  beforeEach(() => {
+    inputModule.addEventListener = (type, fn) => listeners.set(type, fn);
+  });
+  afterEach(() => {
+    listeners.clear();
+    delete inputModule.addEventListener;
+  });
+
+  it("keydown で handler に code と生成文字 key が渡る", async () => {
+    const handler = vi.fn();
+    await KRInput.start(handler);
+    const ev = { code: "Digit1", key: "!", repeat: false, preventDefault: vi.fn() };
+    listeners.get("keydown")(ev);
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect(handler).toHaveBeenCalledWith({ code: "Digit1", key: "!", down: true });
+  });
+
+  it("keyup では key を付けず { code, down: false } を渡す", async () => {
+    const handler = vi.fn();
+    await KRInput.start(handler);
+    listeners.get("keyup")({ code: "Digit1", key: "!" });
+    expect(handler).toHaveBeenCalledWith({ code: "Digit1", down: false });
   });
 });
 
