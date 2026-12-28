@@ -4,15 +4,24 @@
  * 従来名（ZONES 等）を再公開する（既存の利用側・テストを壊さない）。 */
 (function (root, factory) {
   // CJS 経路では require の失敗（MODULE_NOT_FOUND）が下のガードより先に落ちてしまうため、
-  // try/catch で包み、モジュール自体が無い場合だけ「未読込」として扱ってブラウザ経路と
-  // 同じ明示的なエラーに一本化する。kr-kit.js が存在して内部で throw した・構文エラー等の
-  // それ以外のエラーは未読込と誤報せず、元のエラーをそのまま再 throw する。
+  // try/catch で包み、kr-kit.js 自体が無い場合だけ「未読込」として扱ってブラウザ経路と
+  // 同じ明示的なエラーに一本化する。MODULE_NOT_FOUND でも、見つからなかったのが
+  // kr-kit.js の内部 require の依存とは限らないため、コードだけで判定せず
+  // require.resolve で kr-kit.js 自体の有無を確かめる: resolve が成功するのに require が
+  // MODULE_NOT_FOUND なら内部依存の問題なので元のエラーをそのまま再 throw し、
+  // resolve 自体が失敗した場合だけ未読込（kit = null）として下のガードに委ねる。
+  // kr-kit.js が存在して内部で throw した・構文エラー等のそれ以外のエラーも同様に
+  // 未読込と誤報せず、元のエラーをそのまま再 throw する。
   let kit = null;
   if (typeof module === "object" && module.exports) {
     try { kit = require("./kr-kit.js"); }
     catch (err) {
-      if (err && err.code === "MODULE_NOT_FOUND") kit = null;
-      else throw err;
+      if (!err || err.code !== "MODULE_NOT_FOUND") throw err;
+      let kitExists = true;
+      try { require.resolve("./kr-kit.js"); }
+      catch { kitExists = false; }
+      if (kitExists) throw err;
+      kit = null;
     }
   } else {
     kit = root.KRKit;

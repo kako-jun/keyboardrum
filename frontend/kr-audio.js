@@ -110,7 +110,13 @@
    *  生成時に各要素を assertProvider で検証する（setVoiceProvider 等と方針を揃える）:
    *  配列でない引数や play を持たない要素は TypeError で弾く。
    *  検証した配列はスナップショット（コピー）で保持する: 呼び出し側が生成後に
-   *  元の配列を push / length=0 等で変更しても、検証済みの束ねの実効は変わらない。 */
+   *  元の配列を push / length=0 等で変更しても、検証済みの束ねの実効は変わらない。
+   *  ただしスナップショットは浅いコピーに限る: 配列そのものは複製するが、要素の
+   *  provider オブジェクト自体は参照のまま保持する。したがって生成後に provider の
+   *  play を差し替えると、その差し替えは束ねの呼び先にも反映される。これは意図した
+   *  意味論で、setVoiceProvider 等が provider オブジェクトを参照で保持する既存の
+   *  差し替え口と揃えている（provider を丸ごと差し替えたい場合は createCombinedOutput
+   *  を作り直して setOutputProvider で差し替える）。 */
   function createCombinedOutput(providers) {
     if (!Array.isArray(providers)) {
       throw new TypeError("createCombinedOutput の引数は OutputProvider の配列でなければなりません");

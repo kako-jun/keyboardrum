@@ -131,6 +131,17 @@ describe("createCombinedOutput のスナップショット（生成時の配列�
     combined.play("kick");
     expect(order).toEqual([["a", "kick"], ["b", "kick"]]);
   });
+
+  it("スナップショットは浅い: provider の play を差し替えると束ねにも反映される", () => {
+    // 配列は複製するが provider オブジェクト自体は参照保持する（setVoiceProvider 等と
+    // 同じ意味論）。生成後に provider.play を差し替えれば、束ねの呼び先も新しい play になる。
+    const order = [];
+    const a = { play: piece => order.push(["a-old", piece]) };
+    const combined = KRAudio.createCombinedOutput([a]);
+    a.play = piece => order.push(["a-new", piece]);
+    combined.play("snare");
+    expect(order).toEqual([["a-new", "snare"]]);
+  });
 });
 
 describe("KRAudio の freeze", () => {
