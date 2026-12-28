@@ -77,7 +77,9 @@ PCで文字を打つたびに、入力のついでにドラムが鳴る常駐ア
 - **アクセシビリティ**（全盲ユーザ）：普通のキーボードがそのまま楽器になる＝MIDI購入のリスク無しで
   「音楽が楽しいか」を試せる。ドラムは音だけで成立・音階なし＝視覚ゼロで完結。esuna 連携（#8）。
 - 入力ルーターは1本、出力を差し替え＝**OutputProvider（drum / speech / both）**（#2）。
-  speech は打鍵を可愛い声で字名読み上げ＝全盲タイピストの打鍵補助（#9）。
+  speech は打鍵を可愛い声で字名読み上げ＝全盲タイピストの打鍵補助（#9。実装済み:
+  `kr-speech.js` の KRSpeech が Web Speech API で読み上げる。物理キーの字名が背骨で、
+  Web では生成文字を上乗せする。モードは設定窓のサウンドタブで切り替え、`kr.output` に保存）。
 
 ## なぜ噛み合うか
 
@@ -178,7 +180,7 @@ PCで文字を打つたびに、入力のついでにドラムが鳴る常駐ア
 - **一時停止**：Rust が押下を捨てる（離すイベントは通す＝押下状態が取り残されない）。設定窓のスイッチと連動。
 - **共有コード**（`frontend/`、DOM 非依存の部分は vitest で検証）：
   `kr-kit.js`（キット定義＝ZONES・キー図レイアウト。定義は freeze 済み）／`kr-core.js`（kit を参照する発音フィルタ等の純粋関数。従来名は再公開）／
-  `kr-audio.js`（合成ドラム。VoiceProvider／OutputProvider の差し替え口を持つ）／`kr-input.js`（InputAdapter。keyboard／Tauri／tap）／
+  `kr-audio.js`（合成ドラム。VoiceProvider／OutputProvider の差し替え口を持つ）／`kr-speech.js`（読み上げ OutputProvider。#9）／`kr-input.js`（InputAdapter。keyboard／Tauri／tap）／
   `kr-view.js`（トップ画面のキットパネル生成と表示更新）。`app-web.js` は結線だけ。
   Web 版・音声窓・設定窓が同じファイルを使う。**割り当ては `kr-kit.js` の `ZONES` だけ**（キー図・凡例はここから生成）。
 - **JS ↔ Rust**：`withGlobalTauri` の `window.__TAURI__` を、`'__TAURI_INTERNALS__' in window` の時だけ使う
