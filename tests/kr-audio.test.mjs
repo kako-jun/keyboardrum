@@ -68,7 +68,7 @@ describe("OutputProvider の差し替え", () => {
 
     KRAudio.play("kick");
     expect(output.play).toHaveBeenCalledTimes(1);
-    expect(output.play).toHaveBeenCalledWith("kick");
+    expect(output.play).toHaveBeenCalledWith("kick", undefined);
     expect(voice.play).not.toHaveBeenCalled();
   });
 
@@ -85,8 +85,8 @@ describe("OutputProvider の差し替え", () => {
     const b = { play: vi.fn() };
     KRAudio.setOutputProvider(KRAudio.createCombinedOutput([a, b]));
     KRAudio.play("crash");
-    expect(a.play).toHaveBeenCalledWith("crash");
-    expect(b.play).toHaveBeenCalledWith("crash");
+    expect(a.play).toHaveBeenCalledWith("crash", undefined);
+    expect(b.play).toHaveBeenCalledWith("crash", undefined);
   });
 });
 
@@ -179,9 +179,9 @@ describe("createCombinedOutput の例外分離", () => {
     const b = { play: vi.fn() };
     KRAudio.setOutputProvider(KRAudio.createCombinedOutput([a, bad, b]));
     expect(() => KRAudio.play("crash")).not.toThrow();
-    expect(a.play).toHaveBeenCalledWith("crash");
-    expect(bad.play).toHaveBeenCalledWith("crash");
-    expect(b.play).toHaveBeenCalledWith("crash");
+    expect(a.play).toHaveBeenCalledWith("crash", undefined);
+    expect(bad.play).toHaveBeenCalledWith("crash", undefined);
+    expect(b.play).toHaveBeenCalledWith("crash", undefined);
   });
 });
 
@@ -246,6 +246,6 @@ describe("AudioContext の無い環境", () => {
     const output = { play: vi.fn() };
     KRAudio.setOutputProvider(output);
     expect(() => KRAudio.play("hihat")).not.toThrow();
-    expect(output.play).toHaveBeenCalledWith("hihat");
+    expect(output.play).toHaveBeenCalledWith("hihat", undefined);
   });
 });

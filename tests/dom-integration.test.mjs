@@ -32,7 +32,14 @@ function loadPage(htmlFile, pageScript, storage) {
   });
   const { window } = dom;
   Object.defineProperty(window, "localStorage", { value: storage, configurable: true });
-  const audio = { play: vi.fn(), unlock: vi.fn(), setVolume: vi.fn() };
+  const audio = {
+    play: vi.fn(), unlock: vi.fn(), setVolume: vi.fn(),
+    // 出力モード結線（#9）が使う面のスタブ（実物の検証は kr-speech 側のテストが担う）
+    drumOutput: () => ({ play: vi.fn() }),
+    setOutputProvider: vi.fn(),
+    getOutputProvider: vi.fn(() => null),
+    createCombinedOutput: providers => ({ play: (piece, hitInfo) => { for (const p of providers) p.play(piece, hitInfo); } }),
+  };
   // 実物 kr-input.js を読み込み、実物の tapAdapter を取り出す（start だけ観測用に差し替える）
   window.eval(read("kr-input.js"));
   const realTapAdapter = window.KRInput.tapAdapter;
@@ -44,7 +51,7 @@ function loadPage(htmlFile, pageScript, storage) {
   };
   window.KRAudio = audio;
   window.KRInput = input;
-  for (const src of ["kr-kit.js", "kr-core.js", "kr-i18n.js", "kr-state.js", "kr-view.js"]) window.eval(read(src));
+  for (const src of ["kr-kit.js", "kr-core.js", "kr-i18n.js", "kr-state.js", "kr-speech.js", "kr-view.js"]) window.eval(read(src));
   window.eval(read(pageScript));
   return { window, document: window.document, audio, input };
 }
@@ -147,7 +154,7 @@ describe("一時停止状態のページ間連動（#32）", () => {
     const top2 = loadTop(storage);
     pressKey(top2, "KeyA");
     expect(top2.audio.play).toHaveBeenCalledTimes(1);
-    expect(top2.audio.play).toHaveBeenCalledWith("snare");
+    expect(top2.audio.play).toHaveBeenCalledWith("snare", { code: "KeyA" });
   });
 
   it("DP2: オフ保存済みで開くと、スイッチ・ピル・実発音が一致する（設定窓のプレビューもトップも鳴らない）", () => {
@@ -181,11 +188,11 @@ describe("一時停止状態のページ間連動（#32）", () => {
     const settings = loadSettings(storage);
     pressKey(settings, "KeyA");
     expect(settings.audio.play).toHaveBeenCalledTimes(1);
-    expect(settings.audio.play).toHaveBeenCalledWith("snare");
+    expect(settings.audio.play).toHaveBeenCalledWith("snare", { code: "KeyA" });
 
     const top = loadTop(storage);
     pressKey(top, "KeyA");
     expect(top.audio.play).toHaveBeenCalledTimes(1);
-    expect(top.audio.play).toHaveBeenCalledWith("snare");
+    expect(top.audio.play).toHaveBeenCalledWith("snare", { code: "KeyA" });
   });
 });

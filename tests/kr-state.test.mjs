@@ -84,7 +84,7 @@ describe("結線（静的）", () => {
   });
   it("設定画面: Tauri 側の経路（set_paused 呼び出しとプレビューの直接発音）は従来どおり残っている", () => {
     expect(appSettingsJs).toContain('T.core.invoke("set_paused"');
-    expect(appSettingsJs).toContain("if (T) KRAudio.play(k.dataset.piece); else webPlay(k.dataset.piece);");
+    expect(appSettingsJs).toContain("if (T) KRAudio.play(k.dataset.piece, { code: k.dataset.code }); else webPlay(k.dataset.piece, { code: k.dataset.code });");
   });
   it("両ページとも kr-state.js を本体スクリプトより前に読み込む", () => {
     expect(indexHtml.indexOf('src="kr-state.js"')).toBeGreaterThan(-1);
