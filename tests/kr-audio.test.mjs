@@ -1,0 +1,101 @@
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+const KRAudio = require("../frontend/kr-audio.js");
+
+// kr-audio（#2 フェーズ1）: VoiceProvider / OutputProvider の差し替え契約を固定する。
+// AudioContext が無い Node 環境で、実音を鳴らさずに検証する（鳴らすのはフェイクだけ）。
+// KRAudio はモジュール内状態を持つ単一物なので、各テスト後に既定 provider へ戻す。
+
+const defaultVoiceProvider = KRAudio.getVoiceProvider();
+const defaultOutputProvider = KRAudio.getOutputProvider();
+
+afterEach(() => {
+  KRAudio.setVoiceProvider(defaultVoiceProvider);
+  KRAudio.setOutputProvider(defaultOutputProvider);
+});
+
+describe("VoiceProvider の差し替え", () => {
+  it("既定は内蔵 synth provider で、getVoiceProvider がそれを返す", () => {
+    expect(typeof defaultVoiceProvider.play).toBe("function");
+    expect(KRAudio.getVoiceProvider()).toBe(defaultVoiceProvider);
+  });
+
+  it("createSynthVoiceProvider は play(piece, variation) を持つ provider を返す（生成だけでは鳴らさない）", () => {
+    const p = KRAudio.createSynthVoiceProvider();
+    expect(typeof p.play).toBe("function");
+    expect(p).not.toBe(defaultVoiceProvider); // 呼ぶたびに新しい provider
+  });
+
+  it("差し替えると KRAudio.play(piece) が provider の play(piece, variation) を呼び、variation は g/k/p の数値", () => {
+    const fake = { play: vi.fn() };
+    KRAudio.setVoiceProvider(fake);
+    expect(KRAudio.getVoiceProvider()).toBe(fake);
+
+    KRAudio.play("snare");
+    expect(fake.play).toHaveBeenCalledTimes(1);
+    const [piece, variation] = fake.play.mock.calls[0];
+    expect(piece).toBe("snare");
+    for (const key of ["g", "k", "p"]) {
+      expect(typeof variation[key]).toBe("number");
+      expect(Number.isFinite(variation[key])).toBe(true);
+    }
+  });
+
+  it("variation はラウンドロビンで巡回する（3 回の g が互いに異なる帯になる）", () => {
+    const fake = { play: vi.fn() };
+    KRAudio.setVoiceProvider(fake);
+    KRAudio.play("kick");
+    KRAudio.play("kick");
+    KRAudio.play("kick");
+    const gs = fake.play.mock.calls.map(c => c[1].g);
+    expect(new Set(gs).size).toBe(3);
+  });
+});
+
+describe("OutputProvider の差し替え", () => {
+  it("既定の出力は drum 出力で、getOutputProvider がそれを返す", () => {
+    expect(typeof defaultOutputProvider.play).toBe("function");
+    expect(KRAudio.getOutputProvider()).toBe(defaultOutputProvider);
+  });
+
+  it("差し替えると play はそちらへだけ流れ、VoiceProvider には届かない", () => {
+    const voice = { play: vi.fn() };
+    const output = { play: vi.fn() };
+    KRAudio.setVoiceProvider(voice);
+    KRAudio.setOutputProvider(output);
+    expect(KRAudio.getOutputProvider()).toBe(output);
+
+    KRAudio.play("kick");
+    expect(output.play).toHaveBeenCalledTimes(1);
+    expect(output.play).toHaveBeenCalledWith("kick");
+    expect(voice.play).not.toHaveBeenCalled();
+  });
+
+  it("createCombinedOutput は全 provider の play(piece) を順に呼ぶ", () => {
+    const order = [];
+    const mk = name => ({ play: piece => order.push([name, piece]) });
+    const combined = KRAudio.createCombinedOutput([mk("a"), mk("b"), mk("c")]);
+    combined.play("ride");
+    expect(order).toEqual([["a", "ride"], ["b", "ride"], ["c", "ride"]]);
+  });
+
+  it("createCombinedOutput を出力に差し替えると KRAudio.play が全段へ流れる", () => {
+    const a = { play: vi.fn() };
+    const b = { play: vi.fn() };
+    KRAudio.setOutputProvider(KRAudio.createCombinedOutput([a, b]));
+    KRAudio.play("crash");
+    expect(a.play).toHaveBeenCalledWith("crash");
+    expect(b.play).toHaveBeenCalledWith("crash");
+  });
+});
+
+describe("AudioContext の無い環境", () => {
+  it("この環境には AudioContext が無く、それでも差し替えと委譲が動く", () => {
+    expect(typeof globalThis.AudioContext).toBe("undefined");
+    const output = { play: vi.fn() };
+    KRAudio.setOutputProvider(output);
+    expect(() => KRAudio.play("hihat")).not.toThrow();
+    expect(output.play).toHaveBeenCalledWith("hihat");
+  });
+});
