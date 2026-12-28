@@ -1,5 +1,12 @@
-/* Web Audio 手続き合成ドラム（本番採用。揺らぎは合成なら無限にタダ）。Web 版・音声窓・設定窓で共通。 */
-(function (root) {
+/* Web Audio 手続き合成ドラム（本番採用。揺らぎは合成なら無限にタダ）。Web 版・音声窓・設定窓で共通。
+ * audio-engine（#2）: 発音は VoiceProvider（契約 play(piece, variation)）、出力段は
+ * OutputProvider（契約 play(piece)）に切り、KRAudio.setVoiceProvider / setOutputProvider で
+ * 差し替えられる。AudioContext に触れるのは play 時だけ（読み込みだけでは Node でも落ちない）。 */
+(function (root, factory) {
+  const api = factory(root);
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.KRAudio = api;
+})(typeof self !== "undefined" ? self : this, function (root) {
   "use strict";
   let ctx = null, noiseBuf = null, master = null, volume = 1;
 
@@ -55,7 +62,19 @@
                      noise(ctx.currentTime, 0.18*v.g, 0.03*v.k, "highpass", 3000*v.p); },
   };
 
+  /** VoiceProvider（契約 play(piece, variation)）の内蔵実装: 手続き合成。
+   *  AudioContext の生成は従来どおり遅延（play 時に初めて作る）。 */
+  function createSynthVoiceProvider() {
+    return {
+      play(piece, variation) {
+        audio();
+        (VOICES[piece] || (() => {}))(variation);
+      },
+    };
+  }
+
   // ラウンドロビン：3バリアント巡回＋微ジッタ（合成なので無限に揺らせる）
+  // 定義（RR）と巡回状態（rrIndex）は audio-engine 側が持ち、variation を計算して provider に渡す。
   const RR = [ { g:1.00, k:1.00, p:1.000 }, { g:0.92, k:1.10, p:0.985 }, { g:1.07, k:0.92, p:1.018 } ];
   const rrIndex = {};
   function variation(piece) {
@@ -64,11 +83,26 @@
     return { g: base.g * j(), k: base.k * j(), p: base.p * j() };
   }
 
-  root.KRAudio = {
+  let voiceProvider = createSynthVoiceProvider();
+
+  // 内蔵の drum 出力（OutputProvider）: 現在の VoiceProvider に variation を渡して鳴らす。
+  const drumOutput = {
+    play(piece) { voiceProvider.play(piece, variation(piece)); },
+  };
+  let outputProvider = drumOutput;
+
+  /** 複数の OutputProvider を束ねる（both 用）。各 provider の play(piece) を順に呼ぶ。 */
+  function createCombinedOutput(providers) {
+    return {
+      play(piece) { for (const p of providers) p.play(piece); },
+    };
+  }
+
+  return {
     /** ユーザー操作内で呼ぶと確実に鳴る状態にする */
     unlock() { try { audio(); } catch { /* 音が使えなくても入力処理は止めない */ } },
     play(piece) {
-      try { audio(); (VOICES[piece] || (() => {}))(variation(piece)); }
+      try { outputProvider.play(piece); }
       catch { /* 音声が使えなくても入力処理は止めない */ }
     },
     /** 0..1。マスターゲインに反映（まだ ctx が無ければ作成時に反映） */
@@ -76,5 +110,13 @@
       volume = Math.min(1, Math.max(0, Number(v)));
       if (master) master.gain.value = volume;
     },
+    /** VoiceProvider（play(piece, variation)）の差し替え口。既定は synth provider。 */
+    setVoiceProvider(p) { voiceProvider = p; },
+    getVoiceProvider() { return voiceProvider; },
+    /** OutputProvider（play(piece)）の差し替え口。既定は drum 出力。 */
+    setOutputProvider(p) { outputProvider = p; },
+    getOutputProvider() { return outputProvider; },
+    createSynthVoiceProvider,
+    createCombinedOutput,
   };
-})(typeof self !== "undefined" ? self : this);
+});
