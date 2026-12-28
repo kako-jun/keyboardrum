@@ -10,12 +10,14 @@ const KRAudio = require("../frontend/kr-audio.js");
 // フェイク synth・フェイク provider で検証する（実音声は鳴らさない）。
 
 // speechSynthesis のフェイク。speak / cancel の呼び出し順も記録する。
-function fakeSynth({ pending = false } = {}) {
+// voices は getVoices() が返す音声一覧（音声選択の検証用）。
+function fakeSynth({ pending = false, voices = [] } = {}) {
   const order = [];
   const synth = {
     pending,
     speak: vi.fn(() => order.push("speak")),
     cancel: vi.fn(() => order.push("cancel")),
+    getVoices: vi.fn(() => voices),
   };
   return { synth, order };
 }
@@ -141,6 +143,34 @@ describe("speechTextFor: タップ経路（piece のみ）", () => {
   });
 });
 
+describe("speechTextFor: キー経路で未知の code は piece に化けない（タップ経路専用のフォールバック）", () => {
+  it("code が提示されている場合は piece へ落とさず null", () => {
+    expect(KRSpeech.speechTextFor({ code: "F13", piece: "crash" })).toBeNull();
+    expect(KRSpeech.speechTextFor({ code: "IntlRo", piece: "rim" })).toBeNull();
+  });
+
+  it("key が提示されている場合も piece へ落とさない", () => {
+    expect(KRSpeech.speechTextFor({ key: "Shift", piece: "rim" })).toBeNull();
+    expect(KRSpeech.speechTextFor({ key: "Dead", piece: "kick" })).toBeNull();
+  });
+
+  it("タップ経路（piece のみ）は従来どおりパーツ名を読む", () => {
+    expect(KRSpeech.speechTextFor({ piece: "rim" })).toBe("クロススティック");
+  });
+});
+
+describe("読みの表記ゆれ統一（記号名はカタカナ）", () => {
+  it("\";\" は code 経路でも生成文字経路でも「セミコロン」", () => {
+    expect(KRSpeech.speechTextFor({ code: "Semicolon" })).toBe("セミコロン");
+    expect(KRSpeech.speechTextFor({ code: "Semicolon", key: ";" })).toBe("セミコロン");
+    expect(KRSpeech.speechTextFor({ key: ";" })).toBe(KRSpeech.speechTextFor({ code: "Semicolon" }));
+  });
+
+  it("\"@\" は「アットマーク」", () => {
+    expect(KRSpeech.speechTextFor({ key: "@" })).toBe("アットマーク");
+  });
+});
+
 describe("speechTextFor: 決まらない入力は null", () => {
   it("空・欠けた hitInfo は null", () => {
     expect(KRSpeech.speechTextFor(null)).toBeNull();
@@ -262,6 +292,18 @@ describe("createSpeechOutput", () => {
     expect(() => KRSpeech.createSpeechOutput({}).play("kick", { code: "Space" })).not.toThrow();
   });
 
+  it("未知の code が piece と一緒に届いても読み上げない（provider 経路）", () => {
+    const { provider, synth, instances } = fakeSpeech();
+    provider.play("crash", { code: "F13", piece: "crash" });
+    provider.play("rim", { code: "IntlRo", piece: "rim" });
+    expect(synth.speak).not.toHaveBeenCalled();
+    expect(instances).toHaveLength(0);
+    // タップ経路（hitInfo が {piece} のみ）は従来どおり読む
+    provider.play("rim", { piece: "rim" });
+    expect(synth.speak).toHaveBeenCalledTimes(1);
+    expect(instances[0].text).toBe("クロススティック");
+  });
+
   it("Utterance が無い環境では speak せず例外も投げない", () => {
     const { synth } = fakeSynth();
     const provider = KRSpeech.createSpeechOutput({
@@ -270,6 +312,64 @@ describe("createSpeechOutput", () => {
     });
     expect(() => provider.play("kick", { code: "Space" })).not.toThrow();
     expect(synth.speak).not.toHaveBeenCalled();
+  });
+});
+
+describe("createSpeechOutput: 音声の選択（発話ごと・ローカル音声優先）", () => {
+  const voice = (lang, localService, extra = {}) => ({ lang, localService, ...extra });
+
+  it("ja かつ localService の音声があれば、それが utterance.voice に入る", () => {
+    const jaLocal = voice("ja-JP", true);
+    const { provider, instances } = fakeSpeech({
+      voices: [voice("en-US", true), voice("ja-JP", false), jaLocal],
+    });
+    provider.play("kick", { code: "KeyA", key: "a" });
+    expect(instances).toHaveLength(1);
+    expect(instances[0].voice).toBe(jaLocal);
+  });
+
+  it("ja のローカル音声が無ければ、言語問わずローカル音声を優先する", () => {
+    const enLocal = voice("en-US", true);
+    const { provider, instances } = fakeSpeech({
+      voices: [voice("ja-JP", false), enLocal],
+    });
+    provider.play("kick", { code: "KeyA", key: "a" });
+    expect(instances[0].voice).toBe(enLocal);
+  });
+
+  it("ローカル音声が無ければ ja の音声、それも無ければ既定（default）の音声を使う", () => {
+    const jaNet = voice("ja-JP", false);
+    const first = fakeSpeech({ voices: [voice("en-US", false, { default: true }), jaNet] });
+    first.provider.play("kick", { code: "KeyA", key: "a" });
+    expect(first.instances[0].voice).toBe(jaNet);
+
+    const enDefault = voice("en-US", false, { default: true });
+    const second = fakeSpeech({ voices: [voice("fr-FR", false), enDefault] });
+    second.provider.play("kick", { code: "KeyA", key: "a" });
+    expect(second.instances[0].voice).toBe(enDefault);
+  });
+
+  it("getVoices() が空（初期状態）でも壊れず、voice を指定せずに speak する", () => {
+    const { provider, synth, instances } = fakeSpeech({ voices: [] });
+    expect(() => provider.play("kick", { code: "KeyA", key: "a" })).not.toThrow();
+    expect(synth.speak).toHaveBeenCalledTimes(1);
+    expect(instances[0].voice).toBeUndefined();
+  });
+
+  it("getVoices が無い／例外を投げる synth でも既定の音声で speak する", () => {
+    const { FakeUtterance, instances } = fakeUtteranceClass();
+    const noGetter = fakeSynth();
+    delete noGetter.synth.getVoices;
+    const p1 = KRSpeech.createSpeechOutput({ speechSynthesis: noGetter.synth, SpeechSynthesisUtterance: FakeUtterance });
+    expect(() => p1.play("kick", { code: "Space" })).not.toThrow();
+    expect(noGetter.synth.speak).toHaveBeenCalledTimes(1);
+
+    const throwing = fakeSynth();
+    throwing.synth.getVoices = vi.fn(() => { throw new Error("no voices"); });
+    const p2 = KRSpeech.createSpeechOutput({ speechSynthesis: throwing.synth, SpeechSynthesisUtterance: FakeUtterance });
+    expect(() => p2.play("kick", { code: "Space" })).not.toThrow();
+    expect(throwing.synth.speak).toHaveBeenCalledTimes(1);
+    expect(instances).toHaveLength(2);
   });
 });
 

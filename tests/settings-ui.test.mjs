@@ -96,7 +96,8 @@ describe("タブの静的構造（settings.html）", () => {
   it("S5: #notices はタブリストより前にあり、.privacy 注記は両パネルの外・末尾にある", () => {
     expect(html.indexOf('id="notices"')).toBeLessThan(html.indexOf('role="tablist"'));
     const privacy = html.indexOf('class="note privacy"');
-    expect(html).toContain("保存も送信もしません");
+    expect(html).toContain("保存しません");
+    expect(html).toContain("音声合成に渡して読み上げます");
     expect(privacy).toBeGreaterThan(html.indexOf('id="panel-keyboard"'));
     expect(privacy).toBeGreaterThan(html.indexOf('id="panel-sound"'));
     // パネル内ではなく、panel-sound の </section> より後（タブ外・末尾）にある

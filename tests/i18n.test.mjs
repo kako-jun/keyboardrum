@@ -97,7 +97,11 @@ describe("辞書の完全性（言語追加は辞書追加だけで済むこと�
     expect(MESSAGES.ja.enabledLabel).toBe("ドラムを鳴らす");
     expect(MESSAGES.ja.volumeLabel).toBe("音量");
     expect(MESSAGES.ja.keyboardNote).toContain("割り当ての変更はまだできません");
-    expect(MESSAGES.ja.privacyNote).toContain("保存も送信もしません");
+    expect(MESSAGES.ja.privacyNote).toContain("保存しません");
+    expect(MESSAGES.ja.privacyNote).toContain("音声合成に渡して読み上げます");
+    expect(MESSAGES.ja.privacyNote).toContain("ネットワーク音声");
+    expect(MESSAGES.en.privacyNote).toContain("never saved");
+    expect(MESSAGES.en.privacyNote).toContain("network voice");
     expect(MESSAGES.ja.noticePermissionTitle).toBe("権限が必要です（macOS）");
     expect(MESSAGES.ja.webNoteTitle).toBe("ブラウザで開いています");
     expect(MESSAGES.ja.webNoteBody).toContain("フォーカスがある間だけ鳴ります");
