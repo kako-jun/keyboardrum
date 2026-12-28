@@ -36,10 +36,19 @@ function loadPage(htmlFile, pageScript, storage) {
     inTauri: false,
     handler: null,
     start(h) { this.handler = h; },
+    // 実物 kr-input.js の tapAdapter と同じ契約のスタブ（pointerdown → handler({piece, down:true, tap:true})）
+    tapAdapter(bindings, handler) {
+      const bound = bindings.map(({ piece, el }) => {
+        const onDown = e => { e.preventDefault(); handler({ piece, down: true, tap: true }); };
+        el.addEventListener("pointerdown", onDown);
+        return { el, onDown };
+      });
+      return () => { for (const { el, onDown } of bound) el.removeEventListener("pointerdown", onDown); };
+    },
   };
   window.KRAudio = audio;
   window.KRInput = input;
-  for (const src of ["kr-core.js", "kr-i18n.js", "kr-state.js"]) window.eval(read(src));
+  for (const src of ["kr-kit.js", "kr-core.js", "kr-i18n.js", "kr-state.js", "kr-view.js"]) window.eval(read(src));
   window.eval(read(pageScript));
   return { window, document: window.document, audio, input };
 }

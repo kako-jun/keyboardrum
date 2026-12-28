@@ -265,6 +265,15 @@ function loadGroovePage(htmlFile, pageScript, storage, { tauri = false } = {}) {
     inTauri: tauri,
     handler: null,
     start(h) { this.handler = h; },
+    // 実物 kr-input.js の tapAdapter と同じ契約のスタブ（pointerdown → handler({piece, down:true, tap:true})）
+    tapAdapter(bindings, handler) {
+      const bound = bindings.map(({ piece, el }) => {
+        const onDown = e => { e.preventDefault(); handler({ piece, down: true, tap: true }); };
+        el.addEventListener("pointerdown", onDown);
+        return { el, onDown };
+      });
+      return () => { for (const { el, onDown } of bound) el.removeEventListener("pointerdown", onDown); };
+    },
   };
   const listeners = {};
   window.KRAudio = audio;
@@ -281,7 +290,7 @@ function loadGroovePage(htmlFile, pageScript, storage, { tauri = false } = {}) {
   window.setTimeout = (cb, ms) => { timers.push({ cb, ms }); return timers.length; };
   const clock = { now: 0 };
   window.Date.now = () => clock.now;
-  for (const src of ["kr-core.js", "kr-i18n.js", "kr-state.js"]) window.eval(readFrontend(src));
+  for (const src of ["kr-kit.js", "kr-core.js", "kr-i18n.js", "kr-state.js", "kr-view.js"]) window.eval(readFrontend(src));
   window.eval(readFrontend(pageScript));
   return { window, document: window.document, audio, input, listeners, timers, clock };
 }
