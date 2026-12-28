@@ -3,7 +3,14 @@
  * 割り当て表などのキット定義は kr-kit.js（KRKit）が単一の真実で、ここはそれを参照し、
  * 従来名（ZONES 等）を再公開する（既存の利用側・テストを壊さない）。 */
 (function (root, factory) {
-  const kit = typeof module === "object" && module.exports ? require("./kr-kit.js") : root.KRKit;
+  // CJS 経路では require の失敗（MODULE_NOT_FOUND）が下のガードより先に落ちてしまうため、
+  // try/catch で包んで失敗を「未読込」として扱い、ブラウザ経路と同じ明示的なエラーに一本化する。
+  let kit = null;
+  if (typeof module === "object" && module.exports) {
+    try { kit = require("./kr-kit.js"); } catch { kit = null; }
+  } else {
+    kit = root.KRKit;
+  }
   if (!kit) throw new Error("kr-kit.js が読み込まれていません: KRKit が見つからないため kr-core.js を初期化できません。kr-kit.js を先に読み込んでください。");
   const api = factory(kit);
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -115,5 +122,6 @@
     };
   }
 
-  return { ZONES, KEYMAP, FALLBACK_PIECE, COALESCE_MS, routeKey, shouldCoalesce, pieceFor, createHitFilter, LAYOUT_MAIN, LAYOUT_NAV, GROOVE_DEFAULT_BPM, GROOVE_MIN_BPM, GROOVE_MAX_BPM, GROOVE_DIVISION, normalizeBpm, grooveStepMs, quantizeTime, quantizeDelay };
+  // 公開オブジェクト自体も freeze し、ZONES 等を再代入で差し替えられないようにする（KRView と同方針）。
+  return Object.freeze({ ZONES, KEYMAP, FALLBACK_PIECE, COALESCE_MS, routeKey, shouldCoalesce, pieceFor, createHitFilter, LAYOUT_MAIN, LAYOUT_NAV, GROOVE_DEFAULT_BPM, GROOVE_MIN_BPM, GROOVE_MAX_BPM, GROOVE_DIVISION, normalizeBpm, grooveStepMs, quantizeTime, quantizeDelay });
 });

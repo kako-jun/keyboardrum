@@ -90,6 +90,28 @@ describe("OutputProvider の差し替え", () => {
   });
 });
 
+describe("createCombinedOutput の生成時検証", () => {
+  it("引数が配列でない場合は TypeError で弾く", () => {
+    const p = { play: vi.fn() };
+    for (const bad of [null, undefined, p, "providers", 42, { 0: p, length: 1 }]) {
+      expect(() => KRAudio.createCombinedOutput(bad)).toThrow(TypeError);
+    }
+  });
+
+  it("play を持たない要素を含む配列は TypeError で弾く", () => {
+    const ok = { play: vi.fn() };
+    for (const bad of [null, undefined, {}, { play: "x" }, 42]) {
+      expect(() => KRAudio.createCombinedOutput([ok, bad])).toThrow(TypeError);
+      expect(() => KRAudio.createCombinedOutput([bad])).toThrow(TypeError);
+    }
+  });
+
+  it("空配列と正しい provider の配列は受理する", () => {
+    expect(() => KRAudio.createCombinedOutput([])).not.toThrow();
+    expect(() => KRAudio.createCombinedOutput([{ play: vi.fn() }]).play("kick")).not.toThrow();
+  });
+});
+
 describe("createCombinedOutput の例外分離", () => {
   it("先頭の provider が throw しても後続 provider が順に呼ばれる", () => {
     const order = [];

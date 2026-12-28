@@ -1,7 +1,14 @@
 /* keyboardrum view（#2）: トップ画面のキットパネルの生成と表示更新だけを担う。
  * 発音・入力の判断は持たない。記号（sym）は KRKit.ZONES から引く。 */
 (function (root, factory) {
-  const kit = typeof module === "object" && module.exports ? require("./kr-kit.js") : root.KRKit;
+  // CJS 経路では require の失敗（MODULE_NOT_FOUND）が下のガードより先に落ちてしまうため、
+  // try/catch で包んで失敗を「未読込」として扱い、ブラウザ経路と同じ明示的なエラーに一本化する。
+  let kit = null;
+  if (typeof module === "object" && module.exports) {
+    try { kit = require("./kr-kit.js"); } catch { kit = null; }
+  } else {
+    kit = root.KRKit;
+  }
   if (!kit) throw new Error("kr-kit.js が読み込まれていません: KRKit が見つからないため kr-view.js を初期化できません。kr-kit.js を先に読み込んでください。");
   const api = factory(root, kit);
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -23,7 +30,11 @@
     values: () => FULL_SET.values(),
     keys: () => FULL_SET.keys(),
     entries: () => FULL_SET.entries(),
-    forEach: (cb, thisArg) => FULL_SET.forEach(cb, thisArg),
+    // forEach は生の Set.prototype.forEach にそのまま委譲しない: コールバックの
+    // 第3引数に生の FULL_SET が渡ると add で中身を変えられてしまうため、ラップして
+    // 第3引数には facade 自身（FULL）を渡す。values/keys/entries/[Symbol.iterator] が
+    // 返すイテレータは Set への参照を持たないので、そちらからは漏れない。
+    forEach: (cb, thisArg) => FULL_SET.forEach((v) => cb.call(thisArg, v, v, FULL)),
   });
 
   /** キットパネルを kitEl に生成し、表示更新の API を返す。

@@ -64,5 +64,6 @@
     Object.freeze(layout);
   }
 
-  return { ZONES, KEYMAP, FALLBACK_PIECE, COALESCE_MS, LAYOUT_MAIN, LAYOUT_NAV };
+  // 公開オブジェクト自体も freeze し、ZONES 等を再代入で差し替えられないようにする（KRView と同方針）。
+  return Object.freeze({ ZONES, KEYMAP, FALLBACK_PIECE, COALESCE_MS, LAYOUT_MAIN, LAYOUT_NAV });
 });

@@ -106,8 +106,14 @@
 
   /** 複数の OutputProvider を束ねる（both 用）。各 provider の play(piece) を順に呼ぶ。
    *  provider 単位で例外を分離する: 1 つが throw しても残りを順に呼び、
-   *  その例外で束ね全体は止めない（片方の故障でもう片方まで無音にしない）。 */
+   *  その例外で束ね全体は止めない（片方の故障でもう片方まで無音にしない）。
+   *  生成時に各要素を assertProvider で検証する（setVoiceProvider 等と方針を揃える）:
+   *  配列でない引数や play を持たない要素は TypeError で弾く。 */
   function createCombinedOutput(providers) {
+    if (!Array.isArray(providers)) {
+      throw new TypeError("createCombinedOutput の引数は OutputProvider の配列でなければなりません");
+    }
+    for (const p of providers) assertProvider(p, "OutputProvider");
     return {
       play(piece) {
         for (const p of providers) {

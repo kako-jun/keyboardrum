@@ -56,6 +56,18 @@ describe("KRKit の不変定義（freeze）", () => {
     expect(KRKit.ZONES[KRKit.FALLBACK_PIECE]).toBeDefined();
     expect(KRKit.COALESCE_MS).toBe(14);
   });
+
+  it("KRKit / KRCore の公開オブジェクト自体が freeze され、再代入で差し替えられない", () => {
+    expect(Object.isFrozen(KRKit)).toBe(true);
+    expect(Object.isFrozen(KRCore)).toBe(true);
+    const zones = KRKit.ZONES;
+    attempt(() => { KRKit.ZONES = {}; });
+    attempt(() => { KRCore.ZONES = {}; });
+    attempt(() => { KRCore.routeKey = () => null; });
+    expect(KRKit.ZONES).toBe(zones);
+    expect(KRCore.ZONES).toBe(zones);
+    expect(KRCore.routeKey("Space")).toBe("kick");
+  });
 });
 
 describe("KRCore の再公開（同一性）", () => {

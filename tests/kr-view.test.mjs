@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
+import { readFileSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { JSDOM } from "jsdom";
 
 // kr-view（#2 フェーズ1）: createKitView の生成・flash・count 表示を固定する。
@@ -49,6 +52,28 @@ describe("KRView.ORDER / FULL の不変性", () => {
     expect(FULL.has("rim")).toBe(true);
   });
 
+  it("forEach の第3引数は facade 自身で、それ経由では中身を変更できない", () => {
+    const { window } = loadView();
+    const { FULL } = window.KRView;
+    const seen = [];
+    FULL.forEach((v, k, s) => seen.push([v, k, s]));
+    expect(seen.length).toBe(2);
+    for (const [v, k, s] of seen) {
+      expect(k).toBe(v);
+      expect(s).toBe(FULL); // 生の Set ではなく facade が渡る
+    }
+    // thisArg はコールバックの this として渡る
+    const thisArg = { marker: true };
+    let gotThis;
+    FULL.forEach(function () { gotThis = this; }, thisArg);
+    expect(gotThis).toBe(thisArg);
+    // 第3引数経由で add を試みても（facade に add は無い）中身は変わらない
+    FULL.forEach((v, k, s) => { try { s.add("snare"); } catch { /* facade には add が無い */ } });
+    expect(FULL.size).toBe(2);
+    expect(FULL.has("snare")).toBe(false);
+    expect([...FULL].sort()).toEqual(["kick", "rim"]);
+  });
+
   it("KRView 自体が freeze され、ORDER / FULL を再代入できない", () => {
     const { window } = loadView();
     expect(Object.isFrozen(window.KRView)).toBe(true);
@@ -68,6 +93,25 @@ describe("KRKit 未読込時のガード", () => {
   it("kr-core.js は KRKit が無いと kr-kit.js の未読込が分かるエラーで落ちる", () => {
     const dom = new JSDOM(`<!DOCTYPE html><body></body>`, { url: "https://keyboardrum.example/", runScripts: "outside-only" });
     expect(() => dom.window.eval(read("kr-core.js"))).toThrow(/kr-kit\.js が読み込まれていません/);
+  });
+
+  it("CJS 経路でも kr-kit.js が無いと MODULE_NOT_FOUND ではなく未読込の明示エラーになる（kr-view.js / kr-core.js）", () => {
+    // kr-kit.js の無い一時ディレクトリに対象ファイルだけを置き、別プロセスで require する。
+    // モジュールキャッシュには触れないので、既存テストの読み込みには影響しない。
+    const dir = mkdtempSync(join(tmpdir(), "kr-guard-"));
+    try {
+      for (const name of ["kr-view.js", "kr-core.js"]) {
+        writeFileSync(join(dir, name), read(name));
+        let stderr = "";
+        try {
+          execFileSync(process.execPath, ["-e", `require(${JSON.stringify(join(dir, name))})`], { encoding: "utf8" });
+        } catch (e) { stderr = String(e.stderr || ""); }
+        expect(stderr).toMatch(/kr-kit\.js が読み込まれていません/);
+        expect(stderr).not.toMatch(/MODULE_NOT_FOUND|Cannot find module/);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 
