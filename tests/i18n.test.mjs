@@ -100,8 +100,11 @@ describe("辞書の完全性（言語追加は辞書追加だけで済むこと�
     expect(MESSAGES.ja.privacyNote).toContain("保存しません");
     expect(MESSAGES.ja.privacyNote).toContain("音声合成に渡して読み上げます");
     expect(MESSAGES.ja.privacyNote).toContain("ネットワーク音声");
+    // 読み上げだけでなくドラム＋読み上げ（both）にも同じことが起きると読めること
+    expect(MESSAGES.ja.privacyNote).toContain("読み上げを含むモード（読み上げ／ドラム＋読み上げ）");
     expect(MESSAGES.en.privacyNote).toContain("never saved");
     expect(MESSAGES.en.privacyNote).toContain("network voice");
+    expect(MESSAGES.en.privacyNote).toContain("modes that include speech (speech / drums + speech)");
     expect(MESSAGES.ja.noticePermissionTitle).toBe("権限が必要です（macOS）");
     expect(MESSAGES.ja.webNoteTitle).toBe("ブラウザで開いています");
     expect(MESSAGES.ja.webNoteBody).toContain("フォーカスがある間だけ鳴ります");

@@ -98,6 +98,8 @@ describe("タブの静的構造（settings.html）", () => {
     const privacy = html.indexOf('class="note privacy"');
     expect(html).toContain("保存しません");
     expect(html).toContain("音声合成に渡して読み上げます");
+    // 静的文言も辞書の privacyNote と同じく both（ドラム＋読み上げ）に言及すること
+    expect(html).toContain("読み上げを含むモード（読み上げ／ドラム＋読み上げ）");
     expect(privacy).toBeGreaterThan(html.indexOf('id="panel-keyboard"'));
     expect(privacy).toBeGreaterThan(html.indexOf('id="panel-sound"'));
     // パネル内ではなく、panel-sound の </section> より後（タブ外・末尾）にある

@@ -76,6 +76,18 @@ describe("ランディング構成（#33）", () => {
     expect(indexHtml).not.toContain("height: 100%");
   });
 
+  it("プライバシー文言は無条件の言い切りにせず、ドラムだけのモードへの限定と読み上げへの言及がある（#9）", () => {
+    // ヒーローの meta・特徴カード・FAQ の3箇所とも、送信しない／通信しないはドラムだけのモードに限定する
+    expect(indexHtml).toContain("ドラムだけのモードでは打鍵の内容は保存・送信しません");
+    expect(indexHtml).toContain("ドラムだけのモードでは、打った内容は保存・送信・記録せず、ネットワーク通信も一切しません");
+    expect(indexHtml).toContain("ドラムだけのモードではネットワーク通信もありません");
+    // 読み上げを含むモードでは読み上げ文字列が外部へ送られうることに触れる
+    expect(indexHtml).toContain("読み上げを含むモードでは、環境により読み上げ文字列が外部へ送られることがあります");
+    // DESIGN.md の製品像も実装（ローカル音声が無い環境ではネットワーク音声へ落ちる）より強く言わない
+    expect(design).toContain("送られにくくする配慮");
+    expect(design).not.toContain("送られないようにする配慮");
+  });
+
   it("DESIGN.md: ランディング構成と「設定画面と重複する内容は置かない」が書いてある", () => {
     expect(design).toContain("ランディングページ");
     expect(design).toContain("設定画面と重複する内容は置かない");
