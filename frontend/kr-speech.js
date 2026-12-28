@@ -1,0 +1,170 @@
+/* トーキングキーボード・モード（#9）: 打鍵を可愛い声で読み上げる OutputProvider。
+ * 読み上げエンジンは Web Speech API（speechSynthesis）。将来 Qwen3-TTS 等の事前合成
+ * クリップ方式に差し替える場合も、この OutputProvider の内側に閉じる（呼び出し側は不変）。
+ * 物理キーの字名（KEY_NAMES）が常時の背骨: Tauri 経路は code しか届かないため、
+ * 生成文字（key）が無い環境でも code から必ず読めるようにする。 */
+(function (root, factory) {
+  const api = factory(root);
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.KRSpeech = api;
+})(typeof self !== "undefined" ? self : this, function (root) {
+  "use strict";
+
+  // 英字の読み（「えー」「びー」式）
+  const LETTER_NAMES = {
+    A: "えー", B: "びー", C: "しー", D: "でぃー", E: "いー", F: "えふ", G: "じー",
+    H: "えいち", I: "あい", J: "じぇー", K: "けー", L: "える", M: "えむ", N: "えぬ",
+    O: "おー", P: "ぴー", Q: "きゅー", R: "あーる", S: "えす", T: "てぃー", U: "ゆー",
+    V: "ぶい", W: "だぶりゅー", X: "えっくす", Y: "わい", Z: "ぜっと",
+  };
+  // 数字の読み（「いち」「に」式。キーは数字文字）
+  const DIGIT_NAMES = {
+    0: "ぜろ", 1: "いち", 2: "に", 3: "さん", 4: "よん",
+    5: "ご", 6: "ろく", 7: "なな", 8: "はち", 9: "きゅう",
+  };
+
+  // event.code → 日本語の字名。ZONES（kr-kit.js）の全キーコード＋主要キーをカバーする。
+  const KEY_NAMES = {};
+  for (const letter of Object.keys(LETTER_NAMES)) KEY_NAMES["Key" + letter] = LETTER_NAMES[letter];
+  for (const d of Object.keys(DIGIT_NAMES)) {
+    KEY_NAMES["Digit" + d] = DIGIT_NAMES[d];
+    KEY_NAMES["Numpad" + d] = DIGIT_NAMES[d];
+  }
+  for (let i = 1; i <= 12; i++) {
+    // F1–F12 は「えふ」＋数字の読み（F10 以降は じゅう／じゅういち／じゅうに）
+    KEY_NAMES["F" + i] = "えふ" + (i < 10 ? DIGIT_NAMES[i] : "じゅう" + (i === 10 ? "" : DIGIT_NAMES[i - 10]));
+  }
+  Object.assign(KEY_NAMES, {
+    ShiftLeft: "ひだりしふと", ShiftRight: "みぎしふと",
+    ControlLeft: "ひだりこんとろーる", ControlRight: "みぎこんとろーる",
+    AltLeft: "ひだりおると", AltRight: "みぎおると",
+    MetaLeft: "ひだりめた", MetaRight: "みぎめた",
+    Enter: "えんたー", NumpadEnter: "えんたー",
+    Backspace: "ばっくすぺーす", Tab: "たぶ", CapsLock: "きゃっぷすろっく",
+    Escape: "えすけーぷ", Space: "すぺーす",
+    ArrowUp: "うえ", ArrowDown: "した", ArrowLeft: "ひだり", ArrowRight: "みぎ",
+    Minus: "まいなす", Equal: "いこーる",
+    BracketLeft: "ひだりかくかっこ", BracketRight: "みぎかくかっこ",
+    Backslash: "ばっくすらっしゅ", Semicolon: "せみころん", Quote: "くぉーと",
+    Comma: "かんま", Period: "ぴりおど", Slash: "すらっしゅ", Backquote: "ぐれーぶ",
+    ContextMenu: "めにゅー", Delete: "でりーと", Insert: "いんさーと",
+    Home: "ほーむ", End: "えんど", PageUp: "ぺーじあっぷ", PageDown: "ぺーじだうん",
+    NumpadAdd: "ぷらす", NumpadSubtract: "まいなす", NumpadMultiply: "かける",
+    NumpadDivide: "わる", NumpadDecimal: "てん",
+  });
+  Object.freeze(KEY_NAMES);
+
+  // パーツ名の短い読み（タップ経路用。ZONES の label の括弧書きは読み上げに使わない）
+  const PIECE_NAMES = Object.freeze({
+    kick: "キック", snare: "スネア", hihat: "ハイハット", pedalHat: "ぺだるはっと",
+    openhat: "おーぷんはっと", ride: "ライド", crash: "クラッシュ",
+    tomHi: "ハイタム", tomFloor: "フロアタム", rim: "クロススティック",
+  });
+
+  // 生成文字（key）が記号のときの読み。物理キーの字名ではなく「打たれた記号」を読む。
+  const CHAR_NAMES = Object.freeze({
+    "!": "エクスクラメーション", "@": "あっとまーく", "#": "しゃーぷ", "$": "どる",
+    "%": "ぱーせんと", "^": "きゃれっと", "&": "あんぱさんど", "*": "あすたりすく",
+    "(": "まるかっこひらき", ")": "まるかっことじ",
+    "-": "ハイフン", "_": "あんだーばー", "=": "いこーる", "+": "ぷらす",
+    "[": "かくかっこひらき", "]": "かくかっことじ",
+    "{": "なみかっこひらき", "}": "なみかっことじ",
+    "\\": "ばっくすらっしゅ", "|": "ばーちかるばー",
+    ";": "セミコロン", ":": "ころん",
+    "'": "しんぐるくぉーと", "\"": "だぶるくぉーと",
+    ",": "かんま", ".": "ぴりおど", "<": "しょうなり", ">": "だいなり",
+    "/": "すらっしゅ", "?": "くえすちょん", "`": "ぐれーぶ", "~": "ちるだ",
+    " ": "すぺーす",
+  });
+
+  // 生成文字（長さ1）→ 読み。英字は大文字なら「おおもじ」を上乗せする。
+  // 表に無い印字可能文字はその文字自体を返す（TTS に読ませる・ベストエフォート）。
+  // 印字可能でなければ null（呼び出し側は code の字名へ落とす）。
+  function charText(key) {
+    if (/^[a-z]$/.test(key)) return LETTER_NAMES[key.toUpperCase()];
+    if (/^[A-Z]$/.test(key)) return "おおもじ" + LETTER_NAMES[key];
+    if (/^[0-9]$/.test(key)) return DIGIT_NAMES[key];
+    if (Object.prototype.hasOwnProperty.call(CHAR_NAMES, key)) return CHAR_NAMES[key];
+    const cp = key.codePointAt(0);
+    if (cp >= 0x20 && cp !== 0x7f) return key;
+    return null;
+  }
+
+  /** 読み上げる文字列を決める純粋関数。hitInfo = { code, key, piece }（各要素は欠けうる）。
+   *  優先順位: 生成文字（key が長さ1の印字可能文字）→ 物理キーの字名（KEY_NAMES[code]）
+   *  → パーツ名（PIECE_NAMES[piece]）。どれでも決まらなければ null（読み上げない）。
+   *  key が "Shift" のような名前付きキー・"Dead" / "Unidentified" 等のときは code の字名を使う。 */
+  function speechTextFor(hitInfo) {
+    if (!hitInfo) return null;
+    const { code, key, piece } = hitInfo;
+    if (typeof key === "string" && key.length === 1) {
+      const fromChar = charText(key);
+      if (fromChar !== null) return fromChar;
+    }
+    if (typeof code === "string" && Object.prototype.hasOwnProperty.call(KEY_NAMES, code)) return KEY_NAMES[code];
+    if (typeof piece === "string" && Object.prototype.hasOwnProperty.call(PIECE_NAMES, piece)) return PIECE_NAMES[piece];
+    return null;
+  }
+
+  /** speech の OutputProvider（契約 play(piece, hitInfo)）を作る。
+   *  opts.speechSynthesis / opts.SpeechSynthesisUtterance で実装を注入できる
+   *  （既定はブラウザのグローバル。無い環境では読み上げだけを静かに諦め、例外を投げない）。
+   *  pitch 1.4 / rate 1.1: 「可愛い声」寄せに pitch を高めにしつつ、打鍵補助の即時性を
+   *  損なわないよう rate は控えめに上げる（上げすぎると字名が聞き取りにくくなる）。 */
+  function createSpeechOutput(opts) {
+    const o = opts || {};
+    return {
+      play(piece, hitInfo) {
+        try {
+          const info = hitInfo || {};
+          const text = speechTextFor({
+            code: info.code,
+            key: info.key,
+            piece: info.piece !== undefined ? info.piece : piece,
+          });
+          if (text === null) return;
+          const synth = o.speechSynthesis !== undefined ? o.speechSynthesis : root.speechSynthesis;
+          const Utterance = o.SpeechSynthesisUtterance !== undefined ? o.SpeechSynthesisUtterance : root.SpeechSynthesisUtterance;
+          if (!synth || typeof synth.speak !== "function" || typeof Utterance !== "function") return;
+          // 滞留対策: 待ち行列（pending）がある場合は cancel してから最新だけを話す
+          // （古い字名を読み終わるのを待つと打鍵補助として遅すぎるため、即時性優先）。
+          try { if (synth.pending) synth.cancel(); } catch { /* cancel の失敗は読み上げ自体を止めない */ }
+          const u = new Utterance(text);
+          u.lang = "ja-JP";
+          u.pitch = 1.4;
+          u.rate = 1.1;
+          synth.speak(u);
+        } catch {
+          /* 読み上げの失敗が入力処理を止めないようにする */
+        }
+      },
+    };
+  }
+
+  // KRAudio.createCombinedOutput が手元に無い場合の束ね（provider 単位で例外を分離する。
+  // 意味論は kr-audio.js の createCombinedOutput と揃える）。
+  function combineOutputs(providers) {
+    const snapshot = [...providers];
+    return {
+      play(piece, hitInfo) {
+        for (const p of snapshot) {
+          try { p.play(piece, hitInfo); } catch { /* この provider だけ失敗。残りは鳴らす */ }
+        }
+      },
+    };
+  }
+
+  /** 出力モード（"drum" | "speech" | "both"）から OutputProvider を組む唯一の場所。
+   *  drumOutput は KRAudio.drumOutput()、combine は KRAudio.createCombinedOutput を渡す
+   *  （combine 省略時は同等の意味論の内部実装で束ねる）。不正なモードは drum に倒す。 */
+  function outputForMode(mode, drumOutput, combine) {
+    if (mode === "speech") return createSpeechOutput();
+    if (mode === "both") {
+      const combineFn = typeof combine === "function" ? combine : combineOutputs;
+      return combineFn([drumOutput, createSpeechOutput()]);
+    }
+    return drumOutput;
+  }
+
+  return Object.freeze({ KEY_NAMES, PIECE_NAMES, speechTextFor, createSpeechOutput, outputForMode });
+});
