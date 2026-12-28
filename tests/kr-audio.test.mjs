@@ -112,6 +112,45 @@ describe("createCombinedOutput の生成時検証", () => {
   });
 });
 
+describe("createCombinedOutput のスナップショット（生成時の配列を保持しない）", () => {
+  it("生成後に元配列を push / 要素差し替え / length=0 しても呼び先は変わらない", () => {
+    const order = [];
+    const a = { play: piece => order.push(["a", piece]) };
+    const b = { play: piece => order.push(["b", piece]) };
+    const c = { play: piece => order.push(["c", piece]) };
+    const providers = [a, b];
+    const combined = KRAudio.createCombinedOutput(providers);
+
+    providers.push(c); // 後から足した provider は呼ばれない
+    providers[0] = c; // 要素の差し替えも効かない
+    combined.play("ride");
+    expect(order).toEqual([["a", "ride"], ["b", "ride"]]);
+
+    order.length = 0;
+    providers.length = 0; // 元配列を空にしても検証済みの束ねはそのまま鳴る
+    combined.play("kick");
+    expect(order).toEqual([["a", "kick"], ["b", "kick"]]);
+  });
+});
+
+describe("KRAudio の freeze", () => {
+  it("公開オブジェクト自体が freeze され、再代入で差し替えられない", () => {
+    expect(Object.isFrozen(KRAudio)).toBe(true);
+    const play = KRAudio.play;
+    const setVoiceProvider = KRAudio.setVoiceProvider;
+    try { KRAudio.play = () => {}; } catch { /* 凍結による例外は想定内 */ }
+    try { KRAudio.setVoiceProvider = () => {}; } catch { /* 同上 */ }
+    try { KRAudio.newMethod = () => {}; } catch { /* 同上 */ }
+    expect(KRAudio.play).toBe(play);
+    expect(KRAudio.setVoiceProvider).toBe(setVoiceProvider);
+    expect(KRAudio.newMethod).toBeUndefined();
+    // 凍結後も差し替え口（set*Provider 経由）は通常どおり動く
+    const fake = { play: vi.fn() };
+    KRAudio.setVoiceProvider(fake);
+    expect(KRAudio.getVoiceProvider()).toBe(fake);
+  });
+});
+
 describe("createCombinedOutput の例外分離", () => {
   it("先頭の provider が throw しても後続 provider が順に呼ばれる", () => {
     const order = [];

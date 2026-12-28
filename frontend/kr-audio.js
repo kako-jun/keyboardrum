@@ -108,15 +108,18 @@
    *  provider 単位で例外を分離する: 1 つが throw しても残りを順に呼び、
    *  その例外で束ね全体は止めない（片方の故障でもう片方まで無音にしない）。
    *  生成時に各要素を assertProvider で検証する（setVoiceProvider 等と方針を揃える）:
-   *  配列でない引数や play を持たない要素は TypeError で弾く。 */
+   *  配列でない引数や play を持たない要素は TypeError で弾く。
+   *  検証した配列はスナップショット（コピー）で保持する: 呼び出し側が生成後に
+   *  元の配列を push / length=0 等で変更しても、検証済みの束ねの実効は変わらない。 */
   function createCombinedOutput(providers) {
     if (!Array.isArray(providers)) {
       throw new TypeError("createCombinedOutput の引数は OutputProvider の配列でなければなりません");
     }
     for (const p of providers) assertProvider(p, "OutputProvider");
+    const snapshot = [...providers];
     return {
       play(piece) {
-        for (const p of providers) {
+        for (const p of snapshot) {
           try { p.play(piece); } catch { /* この provider だけ失敗。残りは鳴らす */ }
         }
       },
@@ -131,7 +134,9 @@
     }
   }
 
-  return {
+  // 公開オブジェクト自体も freeze し、差し替え口などを再代入で差し替えられないようにする
+  // （KRView / KRKit / KRCore と同方針。provider の差し替えは set*Provider 経由で行う）。
+  return Object.freeze({
     /** ユーザー操作内で呼ぶと確実に鳴る状態にする */
     unlock() { try { audio(); } catch { /* 音が使えなくても入力処理は止めない */ } },
     play(piece) {
@@ -153,5 +158,5 @@
     getOutputProvider() { return outputProvider; },
     createSynthVoiceProvider,
     createCombinedOutput,
-  };
+  });
 });

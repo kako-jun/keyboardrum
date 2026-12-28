@@ -113,6 +113,26 @@ describe("KRKit 未読込時のガード", () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  it("CJS 経路で kr-kit.js が内部で throw した場合は未読込と誤報せず元のエラーが出る（kr-view.js / kr-core.js）", () => {
+    // kr-kit.js は存在するが読み込み時に throw する一時ディレクトリで別プロセス require する。
+    // MODULE_NOT_FOUND 以外のエラーはガードで握り潰さず、そのまま伝播することを固定する。
+    const dir = mkdtempSync(join(tmpdir(), "kr-guard-throw-"));
+    try {
+      writeFileSync(join(dir, "kr-kit.js"), `throw new Error("kit internal boom");\n`);
+      for (const name of ["kr-view.js", "kr-core.js"]) {
+        writeFileSync(join(dir, name), read(name));
+        let stderr = "";
+        try {
+          execFileSync(process.execPath, ["-e", `require(${JSON.stringify(join(dir, name))})`], { encoding: "utf8" });
+        } catch (e) { stderr = String(e.stderr || ""); }
+        expect(stderr).toMatch(/kit internal boom/);
+        expect(stderr).not.toMatch(/kr-kit\.js が読み込まれていません/);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });
 
 describe("KRView.createKitView", () => {

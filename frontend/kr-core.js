@@ -4,10 +4,16 @@
  * 従来名（ZONES 等）を再公開する（既存の利用側・テストを壊さない）。 */
 (function (root, factory) {
   // CJS 経路では require の失敗（MODULE_NOT_FOUND）が下のガードより先に落ちてしまうため、
-  // try/catch で包んで失敗を「未読込」として扱い、ブラウザ経路と同じ明示的なエラーに一本化する。
+  // try/catch で包み、モジュール自体が無い場合だけ「未読込」として扱ってブラウザ経路と
+  // 同じ明示的なエラーに一本化する。kr-kit.js が存在して内部で throw した・構文エラー等の
+  // それ以外のエラーは未読込と誤報せず、元のエラーをそのまま再 throw する。
   let kit = null;
   if (typeof module === "object" && module.exports) {
-    try { kit = require("./kr-kit.js"); } catch { kit = null; }
+    try { kit = require("./kr-kit.js"); }
+    catch (err) {
+      if (err && err.code === "MODULE_NOT_FOUND") kit = null;
+      else throw err;
+    }
   } else {
     kit = root.KRKit;
   }

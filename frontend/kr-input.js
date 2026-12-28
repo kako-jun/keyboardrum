@@ -8,7 +8,9 @@
   const inTauri = typeof root.window !== "undefined" && "__TAURI_INTERNALS__" in root.window;
   const PREVENT = new Set(["Space","Tab","Backspace","Enter","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"]);
 
-  root.KRInput = {
+  // 公開オブジェクト自体を freeze し、start / tapAdapter を再代入で差し替えられない
+  // ようにする（KRView / KRKit / KRCore / KRAudio と同方針）。
+  root.KRInput = Object.freeze({
     inTauri,
     /** handler({code, down}) を登録する。Tauri の時は Promise（解除関数）を返す。 */
     start(handler) {
@@ -36,5 +38,5 @@
       });
       return () => { for (const { el, onDown } of bound) el.removeEventListener("pointerdown", onDown); };
     },
-  };
+  });
 })(typeof self !== "undefined" ? self : this);

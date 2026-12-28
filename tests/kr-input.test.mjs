@@ -25,6 +25,21 @@ function fakeEl() {
   };
 }
 
+describe("KRInput の freeze", () => {
+  it("公開オブジェクト自体が freeze され、再代入で差し替えられない", () => {
+    expect(Object.isFrozen(KRInput)).toBe(true);
+    const start = KRInput.start;
+    const tapAdapter = KRInput.tapAdapter;
+    const inTauri = KRInput.inTauri;
+    try { KRInput.start = () => {}; } catch { /* 凍結による例外は想定内 */ }
+    try { KRInput.tapAdapter = () => {}; } catch { /* 同上 */ }
+    try { KRInput.inTauri = !inTauri; } catch { /* 同上 */ }
+    expect(KRInput.start).toBe(start);
+    expect(KRInput.tapAdapter).toBe(tapAdapter);
+    expect(KRInput.inTauri).toBe(inTauri);
+  });
+});
+
 describe("KRInput.tapAdapter", () => {
   it("各 el の pointerdown で preventDefault し、handler({ piece, down: true, tap: true }) を呼ぶ", () => {
     const snareEl = fakeEl();
