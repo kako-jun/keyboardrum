@@ -23,6 +23,54 @@ function loadView() {
   return { window, document: window.document, view };
 }
 
+describe("KRView.ORDER / FULL の不変性", () => {
+  it("ORDER は freeze され、push でも中身が変わらない", () => {
+    const { window } = loadView();
+    const { ORDER } = window.KRView;
+    expect(Object.isFrozen(ORDER)).toBe(true);
+    // jsdom realm の TypeError なので instanceof ではなくメッセージで固定する
+    expect(() => ORDER.push("nope")).toThrow(/not extensible/);
+    expect([...ORDER]).toEqual(["hihat", "crash", "snare", "ride", "tomHi", "tomFloor", "pedalHat", "openhat", "rim", "kick"]);
+  });
+
+  it("FULL は has で rim/kick のみ true、追加・削除の手段を持たず、反復できる", () => {
+    const { window } = loadView();
+    const { FULL } = window.KRView;
+    expect(Object.isFrozen(FULL)).toBe(true);
+    expect(FULL.has("rim")).toBe(true);
+    expect(FULL.has("kick")).toBe(true);
+    expect(FULL.has("snare")).toBe(false);
+    expect(FULL.size).toBe(2);
+    expect([...FULL].sort()).toEqual(["kick", "rim"]);
+    // 生の Set ではないので add/delete/clear では壊せない
+    expect(FULL.add).toBeUndefined();
+    expect(FULL.delete).toBeUndefined();
+    expect(FULL.clear).toBeUndefined();
+    expect(FULL.has("rim")).toBe(true);
+  });
+
+  it("KRView 自体が freeze され、ORDER / FULL を再代入できない", () => {
+    const { window } = loadView();
+    expect(Object.isFrozen(window.KRView)).toBe(true);
+    expect(() => { window.KRView.ORDER = []; }).toThrow(TypeError);
+    expect(() => { window.KRView.FULL = new Set(); }).toThrow(TypeError);
+    expect(window.KRView.ORDER.length).toBe(10);
+    expect(window.KRView.FULL.has("kick")).toBe(true);
+  });
+});
+
+describe("KRKit 未読込時のガード", () => {
+  it("kr-view.js は KRKit が無いと kr-kit.js の未読込が分かるエラーで落ちる", () => {
+    const dom = new JSDOM(`<!DOCTYPE html><body></body>`, { url: "https://keyboardrum.example/", runScripts: "outside-only" });
+    expect(() => dom.window.eval(read("kr-view.js"))).toThrow(/kr-kit\.js が読み込まれていません/);
+  });
+
+  it("kr-core.js は KRKit が無いと kr-kit.js の未読込が分かるエラーで落ちる", () => {
+    const dom = new JSDOM(`<!DOCTYPE html><body></body>`, { url: "https://keyboardrum.example/", runScripts: "outside-only" });
+    expect(() => dom.window.eval(read("kr-core.js"))).toThrow(/kr-kit\.js が読み込まれていません/);
+  });
+});
+
 describe("KRView.createKitView", () => {
   it("ZONES の全パーツ分のセルを生成し、cells が piece → 要素を返す", () => {
     const { window, document, view } = loadView();

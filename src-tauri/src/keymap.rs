@@ -3,7 +3,7 @@
 //! rdev は Windows の仮想キー/スキャンコード、macOS の keycode、Linux(X11) の keycode を
 //! すでに物理キー位置ベースの `rdev::Key` に正規化している。ここではその `Key` を、
 //! Web 版が使う `KeyboardEvent.code`（`KeyA` 等）の文字列に 1 回だけ変換する。
-//! フロント側（`frontend/kr-core.js` の ZONES）はこの文字列だけを知っていればよい。
+//! フロント側（ZONES の正本は `frontend/kr-kit.js`。`frontend/kr-core.js` はそれを再公開する）はこの文字列だけを知っていればよい。
 
 use rdev::Key;
 

@@ -2,6 +2,7 @@
  * 発音・入力の判断は持たない。記号（sym）は KRKit.ZONES から引く。 */
 (function (root, factory) {
   const kit = typeof module === "object" && module.exports ? require("./kr-kit.js") : root.KRKit;
+  if (!kit) throw new Error("kr-kit.js が読み込まれていません: KRKit が見つからないため kr-view.js を初期化できません。kr-kit.js を先に読み込んでください。");
   const api = factory(root, kit);
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.KRView = api;
@@ -9,9 +10,21 @@
   "use strict";
   const { ZONES } = kit;
 
-  // キットパネルの並びと全幅指定は view 側の定義。
-  const ORDER = ["hihat","crash","snare","ride","tomHi","tomFloor","pedalHat","openhat","rim","kick"];
-  const FULL = new Set(["rim","kick"]);
+  // キットパネルの並びと全幅指定は view 側の定義（kr-kit 側の不変定義と揃えて freeze する）。
+  const ORDER = Object.freeze(["hihat","crash","snare","ride","tomHi","tomFloor","pedalHat","openhat","rim","kick"]);
+  // FULL は中身の Set を公開しない読み取り専用の facade にする。生の Set を渡すと
+  // Object.freeze しても add/delete で中身を変えられてしまうため、has と反復だけを
+  // 凍結したオブジェクトとして公開し、add/delete/clear 自体を持たせない。
+  const FULL_SET = new Set(["rim","kick"]);
+  const FULL = Object.freeze({
+    has: piece => FULL_SET.has(piece),
+    get size() { return FULL_SET.size; },
+    [Symbol.iterator]: () => FULL_SET[Symbol.iterator](),
+    values: () => FULL_SET.values(),
+    keys: () => FULL_SET.keys(),
+    entries: () => FULL_SET.entries(),
+    forEach: (cb, thisArg) => FULL_SET.forEach(cb, thisArg),
+  });
 
   /** キットパネルを kitEl に生成し、表示更新の API を返す。
    *  戻り値: { flash(piece), setCount(n), cells }（cells は piece → 要素）。 */
@@ -43,5 +56,6 @@
     };
   }
 
-  return { createKitView, ORDER, FULL };
+  // 公開オブジェクト自体も freeze し、ORDER / FULL の再代入で壊れないようにする。
+  return Object.freeze({ createKitView, ORDER, FULL });
 });

@@ -4,6 +4,7 @@
  * 従来名（ZONES 等）を再公開する（既存の利用側・テストを壊さない）。 */
 (function (root, factory) {
   const kit = typeof module === "object" && module.exports ? require("./kr-kit.js") : root.KRKit;
+  if (!kit) throw new Error("kr-kit.js が読み込まれていません: KRKit が見つからないため kr-core.js を初期化できません。kr-kit.js を先に読み込んでください。");
   const api = factory(kit);
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.KRCore = api;

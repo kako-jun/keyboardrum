@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from "vitest";
+import { describe, it, expect, vi, afterEach, afterAll } from "vitest";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const KRAudio = require("../frontend/kr-audio.js");
@@ -87,6 +87,84 @@ describe("OutputProvider の差し替え", () => {
     KRAudio.play("crash");
     expect(a.play).toHaveBeenCalledWith("crash");
     expect(b.play).toHaveBeenCalledWith("crash");
+  });
+});
+
+describe("createCombinedOutput の例外分離", () => {
+  it("先頭の provider が throw しても後続 provider が順に呼ばれる", () => {
+    const order = [];
+    const bad = { play: () => { order.push("bad"); throw new Error("boom"); } };
+    const b = { play: piece => order.push(["b", piece]) };
+    const c = { play: piece => order.push(["c", piece]) };
+    const combined = KRAudio.createCombinedOutput([bad, b, c]);
+    expect(() => combined.play("ride")).not.toThrow();
+    expect(order).toEqual(["bad", ["b", "ride"], ["c", "ride"]]);
+  });
+
+  it("途中の provider が throw しても最後まで呼ばれ、KRAudio.play 経由でも両方が鳴る側に残る", () => {
+    const a = { play: vi.fn() };
+    const bad = { play: vi.fn(() => { throw new Error("boom"); }) };
+    const b = { play: vi.fn() };
+    KRAudio.setOutputProvider(KRAudio.createCombinedOutput([a, bad, b]));
+    expect(() => KRAudio.play("crash")).not.toThrow();
+    expect(a.play).toHaveBeenCalledWith("crash");
+    expect(bad.play).toHaveBeenCalledWith("crash");
+    expect(b.play).toHaveBeenCalledWith("crash");
+  });
+});
+
+describe("provider 差し替えの検証", () => {
+  it("setVoiceProvider は play を持たない値を TypeError で弾き、現在の provider を変えない", () => {
+    const before = KRAudio.getVoiceProvider();
+    for (const bad of [null, undefined, {}, { play: "x" }, 42, "provider"]) {
+      expect(() => KRAudio.setVoiceProvider(bad)).toThrow(TypeError);
+      expect(KRAudio.getVoiceProvider()).toBe(before);
+    }
+  });
+
+  it("setOutputProvider は play を持たない値を TypeError で弾き、現在の provider を変えない", () => {
+    const before = KRAudio.getOutputProvider();
+    for (const bad of [null, undefined, {}, { play: null }, 42, "provider"]) {
+      expect(() => KRAudio.setOutputProvider(bad)).toThrow(TypeError);
+      expect(KRAudio.getOutputProvider()).toBe(before);
+    }
+  });
+
+  it("弾かれた後も正しい provider への差し替えと発音委譲は動く", () => {
+    expect(() => KRAudio.setVoiceProvider(null)).toThrow(TypeError);
+    const fake = { play: vi.fn() };
+    KRAudio.setVoiceProvider(fake);
+    KRAudio.play("snare");
+    expect(fake.play).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("variation の消費（nit: 音声確保の失敗で巡回だけ進めない）", () => {
+  afterAll(() => { vi.restoreAllMocks(); });
+
+  it("voiceProvider.play が throw したら巡回位置を巻き戻し、次回は同じバリアントから始まる", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.5); // ジッタ = 1 に固定し RR を決定的にする
+    let shouldThrow = true;
+    const seen = [];
+    const fake = {
+      play(piece, variation) {
+        seen.push(variation);
+        if (shouldThrow) throw new Error("audio unavailable");
+      },
+    };
+    KRAudio.setVoiceProvider(fake);
+    // drum 出力経由。KRAudio.play は例外を吸収するので、throw 自体は見えない
+    KRAudio.play("tomHi");
+    expect(seen).toHaveLength(1);
+    shouldThrow = false;
+    KRAudio.play("tomHi");
+    expect(seen).toHaveLength(2);
+    // 失敗した 1 回目と成功した 2 回目が同じ RR バリアント（g/k/p とも一致）
+    expect(seen[1]).toEqual(seen[0]);
+    // 成功した後は通常どおり次のバリアントへ進む
+    KRAudio.play("tomHi");
+    expect(seen[2]).not.toEqual(seen[1]);
+    vi.restoreAllMocks();
   });
 });
 

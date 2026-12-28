@@ -247,7 +247,8 @@ describe("結線（静的）", () => {
 // ---------- 結線の動的検証（実コードを jsdom で実行する） ----------
 // 静的テストは「文字列が書いてある」ことしか保証しないため、実物の HTML と
 // スクリプトを jsdom で開いて実行し、打鍵に対する実際の発音タイミングを検証する。
-// 音声（KRAudio）と実キーフック（KRInput）だけ観測用スタブに差し替え、
+// 音声（KRAudio）と実キーフックの start だけ観測用スタブに差し替え（tapAdapter は
+// 実物 kr-input.js の KRInput.tapAdapter を使う）、
 // Date.now と setTimeout は差し替えて「予約された遅延」を記録し、
 // コールバックはテスト側が明示的に実行する（fake timer と同じ役割）。
 
@@ -261,19 +262,14 @@ function loadGroovePage(htmlFile, pageScript, storage, { tauri = false } = {}) {
   const { window } = dom;
   Object.defineProperty(window, "localStorage", { value: storage, configurable: true });
   const audio = { play: vi.fn(), unlock: vi.fn(), setVolume: vi.fn() };
+  // 実物 kr-input.js を読み込み、実物の tapAdapter を取り出す（start だけ観測用に差し替える）
+  window.eval(readFrontend("kr-input.js"));
+  const realTapAdapter = window.KRInput.tapAdapter;
   const input = {
     inTauri: tauri,
     handler: null,
     start(h) { this.handler = h; },
-    // 実物 kr-input.js の tapAdapter と同じ契約のスタブ（pointerdown → handler({piece, down:true, tap:true})）
-    tapAdapter(bindings, handler) {
-      const bound = bindings.map(({ piece, el }) => {
-        const onDown = e => { e.preventDefault(); handler({ piece, down: true, tap: true }); };
-        el.addEventListener("pointerdown", onDown);
-        return { el, onDown };
-      });
-      return () => { for (const { el, onDown } of bound) el.removeEventListener("pointerdown", onDown); };
-    },
+    tapAdapter: realTapAdapter,
   };
   const listeners = {};
   window.KRAudio = audio;
