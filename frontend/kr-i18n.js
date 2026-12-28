@@ -1,8 +1,8 @@
 /* keyboardrum の言語辞書（設定窓が正本の利用先。トップページの Web 案内 webNote* もここから出す）。
  * 文言の単一の真実はここの MESSAGES。言語を増やすときは MESSAGES と LOCALE_NAMES に
  * 1 言語分を足すだけでよい（キー集合が全言語で一致することはテストで担保する）。
- * 楽器名は zones（パーツ名キー）。kr-core の ZONES.label は日本語の正本として残し、
- * 設定窓の表示はこちらを優先する（Web 版メイン窓は ZONES.label を使う）。
+ * 楽器名は zones（パーツ名キー）。KRKit.ZONES.label（kr-kit.js が正本。kr-core は再公開）が
+ * 日本語の正本として残り、設定窓の表示はこちらを優先する（Web 版メイン窓は ZONES.label を使う）。
  * 解決の優先順位は兄弟アプリ medroa と同じ考え方:
  *   保存済みの選択 → 自動認識（OS／ブラウザの言語リストの先頭の対応言語） → フォールバック。
  * Tauri の WebView でも navigator.languages は OS の言語設定を反映する。 */

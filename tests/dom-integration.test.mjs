@@ -5,8 +5,9 @@ import { JSDOM } from "jsdom";
 // DOM レベルの統合テスト（#29 / #32 のフォローアップ）。
 // 実物の HTML とスクリプトを jsdom で開いて実行し、実際の操作（セレクト切替・
 // スイッチ切替・打鍵・タップ）に対する表示と発音の振る舞いを検証する。
-// 音声（KRAudio）と実キーフック（KRInput）だけは観測用のスタブに差し替える
-// （音声デバイスと OS フックは検証対象ではない）。localStorage は差し替え可能にし、
+// 音声（KRAudio）と実キーフックの start だけは観測用のスタブに差し替える
+// （音声デバイスと OS フックは検証対象ではない）。tapAdapter は実物 kr-input.js の
+// KRInput.tapAdapter を使う。localStorage は差し替え可能にし、
 // 設定窓とトップページで同じ実物を共有させることで「ページ間共有」を再現する。
 //
 // テスト ID の接頭辞: DL=言語まわりの DOM 挙動 / DP=一時停止連動の DOM 統合
@@ -32,14 +33,18 @@ function loadPage(htmlFile, pageScript, storage) {
   const { window } = dom;
   Object.defineProperty(window, "localStorage", { value: storage, configurable: true });
   const audio = { play: vi.fn(), unlock: vi.fn(), setVolume: vi.fn() };
+  // 実物 kr-input.js を読み込み、実物の tapAdapter を取り出す（start だけ観測用に差し替える）
+  window.eval(read("kr-input.js"));
+  const realTapAdapter = window.KRInput.tapAdapter;
   const input = {
     inTauri: false,
     handler: null,
     start(h) { this.handler = h; },
+    tapAdapter: realTapAdapter,
   };
   window.KRAudio = audio;
   window.KRInput = input;
-  for (const src of ["kr-core.js", "kr-i18n.js", "kr-state.js"]) window.eval(read(src));
+  for (const src of ["kr-kit.js", "kr-core.js", "kr-i18n.js", "kr-state.js", "kr-view.js"]) window.eval(read(src));
   window.eval(read(pageScript));
   return { window, document: window.document, audio, input };
 }

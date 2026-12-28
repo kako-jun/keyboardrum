@@ -1,9 +1,9 @@
-/* Web 版（フォーカス専用）。ドラムキット風の領域パネルを表示し、打鍵で鳴らす。 */
+/* Web 版（フォーカス専用）。結線だけを担う: パネルの生成・表示は KRView、
+ * 入力の取り込みは KRInput、発音は KRAudio に委ねる。 */
 (() => {
   "use strict";
-  const { ZONES, createHitFilter } = KRCore;
+  const { createHitFilter } = KRCore;
   const filter = createHitFilter();
-  const SYM = {}; for (const p in ZONES) SYM[p] = ZONES[p].sym;
   window.__kr = filter.stats; // 既存のデバッグ用フック（total / hits / coalesced）
 
   // Web 版の制約の案内（フォーカス時のみ鳴る・常駐版への案内）はトップページで出す（設定窓には出さない）。
@@ -30,38 +30,20 @@
     noteBody.textContent = noteMsg.webNoteBody;
   }
 
-  const cells = {};
-  const kit = document.getElementById("kit");
   const hint = document.getElementById("hint");
-  const ORDER = ["hihat","crash","snare","ride","tomHi","tomFloor","pedalHat","openhat","rim","kick"];
-  const FULL = new Set(["rim","kick"]);
-  for (const piece of ORDER) {
-    const z = ZONES[piece];
-    const el = document.createElement("div");
-    el.className = "zone p-" + piece;
-    el.style.setProperty("--c", z.color);
-    if (FULL.has(piece)) el.style.gridColumn = "1 / span 2";
-    // 割り当てキー一覧はトップに出さない（どのキーがどの楽器かは設定画面のキー図が担う）
-    el.innerHTML = `<span class="sym">${z.sym}</span><span class="name">${z.label}</span>`;
-    kit.appendChild(el);
-    cells[piece] = el;
-  }
-
-  let ticker = "";
-  function flash(piece) {
-    const el = cells[piece];
-    if (el) { el.classList.add("hit"); setTimeout(() => el.classList.remove("hit"), 70); }
-    ticker = ((SYM[piece] || "·") + ticker).slice(0, 60);
-    document.getElementById("ticker").textContent = ticker;
-  }
+  const view = KRView.createKitView({
+    kitEl: document.getElementById("kit"),
+    tickerEl: document.getElementById("ticker"),
+    countEl: document.getElementById("count"),
+  });
 
   // キー経路とタップ経路で共通の「鳴らす」処理（発音・光る・カウント）
   // 発音だけは設定窓のオンオフと連動させる：一時停止中（localStorage の kr.paused）は鳴らさない。
   // ゲートは打つたびに保存値を読むので、設定窓で切り替えた状態がそのまま効く。
   function hit(piece) {
     KRState.playUnlessPaused(localStorage, p => KRAudio.play(p), piece);
-    flash(piece);
-    document.getElementById("count").textContent = filter.stats.total;
+    view.flash(piece);
+    view.setCount(filter.stats.total);
   }
 
   // グルーヴロック（#5）: オンなら発音・点滅・カウントごと 16 分グリッドへ遅らせる
@@ -85,13 +67,13 @@
 
   // タッチ/マウス/ペン共通。pointerdown は指ごとに発火するので複数指の同時タップは全部鳴る。
   // タップは filter.tap（合流・オートリピートの対象外）を通す。
-  for (const piece in cells) {
-    cells[piece].addEventListener("pointerdown", e => {
-      e.preventDefault();
+  KRInput.tapAdapter(
+    Object.entries(view.cells).map(([piece, el]) => ({ piece, el })),
+    ({ piece }) => {
       KRAudio.unlock();
       if (filter.tap(piece)) playHit(piece);
-    });
-  }
+    }
+  );
   const dismiss = () => { KRAudio.unlock(); hint.classList.add("off"); };
   hint.addEventListener("pointerdown", dismiss); // 最初のタップ内で unlock（iOS のジェスチャ要件）
   hint.addEventListener("click", dismiss);
