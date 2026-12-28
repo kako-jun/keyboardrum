@@ -122,7 +122,10 @@
    *  → 日本語の音声 → 既定（default）の音声。どれも無ければ null（音声を指定せず、
    *  ブラウザ既定に任せる）。ローカル音声（localService）を優先するのは、読み上げ文字列が
    *  ネットワーク音声経由で外部へ送られないようにするプライバシー上の配慮でもある。
-   *  getVoices() が空を返す初期状態（音声一覧の読み込み前）でも null で安全に倒れる。 */
+   *  getVoices() が空を返す初期状態（音声一覧の読み込み前）でも null で安全に倒れる。
+   *  割り切り: 起動直後など音声一覧の読み込み前は getVoices() が空を返し、その間の
+   *  発話は voice 未指定＝ブラウザ既定になりうる。voiceschanged で事前に読み込まず、
+   *  発話ごとの解決で割り切る（次回以降の発話で一覧が揃えば優先順位どおりに選ばれる）。 */
   function pickVoice(voices) {
     if (!Array.isArray(voices)) return null;
     return voices.find(v => isJapaneseVoice(v) && v.localService) ||
