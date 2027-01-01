@@ -1,5 +1,10 @@
 # keyboardrum
 
+<p>
+  <a href="https://nostalgic.llll-ll.com"><img src="https://api.nostalgic.llll-ll.com/visit?action=increment&id=github-5e427f7c&format=image&theme=github" alt="Visitors" align="middle"></a>
+  <a href="https://nostalgic.llll-ll.com/yokoso"><img src="https://api.nostalgic.llll-ll.com/yokoso?action=get&id=github-5e427f7c&format=image" alt="Welcome" align="middle"></a>
+</p>
+
 Your keyboard zones become a drum kit. As you type — in prose, in code — each key
 fires a drum hit, so ordinary typing turns into a beat. Space is the kick (foot),
 the left home row is the snare, the right home row is the hi-hat, and so on.
