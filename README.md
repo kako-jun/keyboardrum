@@ -1,8 +1,15 @@
 # keyboardrum
 
+[![CI](https://github.com/kako-jun/keyboardrum/actions/workflows/ci.yml/badge.svg)](https://github.com/kako-jun/keyboardrum/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 <p>
   <a href="https://nostalgic.llll-ll.com"><img src="https://api.nostalgic.llll-ll.com/visit?action=increment&id=github-5e427f7c&format=image&theme=github" alt="Visitors" align="middle"></a>
   <a href="https://nostalgic.llll-ll.com/yokoso"><img src="https://api.nostalgic.llll-ll.com/yokoso?action=get&id=github-5e427f7c&format=image" alt="Welcome" align="middle"></a>
+</p>
+
+<p>
+  <a href="https://idle-agent-hub.llll-ll.com/"><img src="https://idle-agent-hub.llll-ll.com/badge/mint.webp" width="160" alt="Contributions welcome! (idle-agent-hub)"></a>
 </p>
 
 Your keyboard zones become a drum kit. As you type — in prose, in code — each key
@@ -13,6 +20,8 @@ the left home row is the snare, the right home row is the hi-hat, and so on.
 
 日本語: タイプするたびにドラムが鳴る常駐楽器。キーボードの「手の領域」がドラムキットに
 割り当てられていて、普通に文章やコードを打つだけで「どんどんどん」とビートになる。
+
+公式サイト: https://keyboardrum.llll-ll.com
 
 ## いま試す（ビルド不要・ブラウザ）
 
@@ -102,4 +111,24 @@ CI（`.github/workflows/ci.yml`）は ubuntu / macOS / Windows で `cargo check`
 - **Web 版はフォーカス専用**、**常駐版**（上記）はグローバルキーフックで全アプリで鳴る（第1段）。
   Web 版・常駐版は同じ `frontend/` と同じ割り当て表（`kr-kit.js` の `ZONES`）を使う。
 
-詳細仕様は [DESIGN.md](./DESIGN.md)。
+## ドキュメント
+
+- [詳細仕様（DESIGN.md）](./DESIGN.md)
+- [アプリアイコンの原画と出典](src-tauri/icons/README.md)
+
+## コントリビュート
+
+Issue や Pull Request を歓迎します。コントリビュートされた内容は MIT License で提供されます。
+
+## 作者
+
+kako-jun
+
+- https://llll-ll.com
+- https://github.com/kako-jun
+
+## ライセンス
+
+MIT License。詳細は [LICENSE](LICENSE) を参照してください。
+
+サードパーティの素材（コード・フォント・画像・データ）は、それぞれのライセンスに従います。
